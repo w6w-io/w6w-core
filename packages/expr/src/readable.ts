@@ -1,3 +1,5 @@
+import { displayRefPath, normalizeRefPath } from "./ref-path.ts";
+
 /** Readable conditions compile to JSONLogic; no JavaScript is executed. */
 export class ReadableExpressionError extends Error {
   readonly position: number;
@@ -24,6 +26,8 @@ const PRECEDENCE: Record<string, number> = {
 };
 const LOGIC_OP: Record<string, string> = { "&&": "and", "||": "or" };
 const PATH = /^[A-Za-z_$][\w$-]*(?:\.[\w$-]+)*$/;
+/** A bare field path: dot segments, `[n]` / `[-n]` indexes, `.first()` / `.last()`. */
+const PATH_WORD = /^[A-Za-z_$][\w$-]*(?:\.(?:first|last)\(\s*\)|\.[\w$-]+|\[\s*-?\d+\s*\])*/;
 
 /** Parse comparisons, boolean operators, `cond ? a : b`, parentheses, paths and JSON primitive
  * literals. A ternary binds loosest and is right-associative: an else arm that is itself an
@@ -97,13 +101,13 @@ export function parseReadableExpression(
       if (!Number.isFinite(value)) fail("Use a finite number", at);
       return { kind: "value", value, at };
     }
-    const word = /^[A-Za-z_$][\w$-]*(?:\.[\w$-]+)*/.exec(source.slice(i));
+    const word = PATH_WORD.exec(source.slice(i));
     if (word) {
       i += word[0].length;
       if (["true", "false", "null"].includes(word[0])) {
         return { kind: "value", value: JSON.parse(word[0]), at };
       }
-      return { kind: "ref", value: word[0], at };
+      return { kind: "ref", value: normalizeRefPath(word[0]), at };
     }
     const op = /^(===|!==|==|!=|>=|<=|&&|\|\||\?\?|[!<>()?:])/.exec(source.slice(i));
     if (op) {
@@ -194,7 +198,9 @@ export function formatReadableExpression(
     const [op, raw] = entries[0];
     if (op === "var" && typeof raw === "string" && raw) {
       const ref = displayRef(raw);
-      return PATH.test(ref) && !["true", "false", "null"].includes(ref) ? ref : `{{ ${ref} }}`;
+      return PATH.test(ref) && !["true", "false", "null"].includes(ref)
+        ? displayRefPath(ref)
+        : `{{ ${ref} }}`;
     }
     const args = Array.isArray(raw) ? raw : [raw];
     if (op === "if") {

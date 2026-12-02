@@ -36,7 +36,7 @@
  * `w6w-core` tree present, so it silently breaks every other consumer.
  */
 
-import { normalizeRefPath } from "./ref-path.ts";
+import { displayRefPath, normalizeRefPath } from "./ref-path.ts";
 
 interface ExprPart {
   kind: "text" | "var" | "secret" | "expr" | "render";
@@ -220,7 +220,9 @@ const INLINE_ONLY_OPS = new Set([
 /** A reference operand's head, its `.name` segments, and its static `[n]`/`["key"]`/`['key']`. */
 const REF_HEAD = /[A-Za-z_$][\w$-]*/y;
 const REF_DOT = /\.([\w$-]+)/y;
-const REF_STATIC_BRACKET = /\[\s*(?:(\d+)|"([^"\\\n\r]*)"|'([^'\\\n\r]*)')\s*\]/y;
+/** `.first()` / `.last()`: the first or last item of an array, as `[0]` / `[-1]`. */
+const REF_FIRST_LAST = /\.(first|last)\(\s*\)/y;
+const REF_STATIC_BRACKET = /\[\s*(?:(-?\d+)|"([^"\\\n\r]*)"|'([^'\\\n\r]*)')\s*\]/y;
 const INLINE_NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?(?![\w$.])/y;
 const STRING_ESCAPES: Record<string, string> = {
   n: "\n",
@@ -333,6 +335,12 @@ function readRef(
   let j = i + head[0].length;
   let node: unknown = null;
   while (j < s.length) {
+    const end = stickyAt(REF_FIRST_LAST, s, j);
+    if (end) {
+      if (node !== null) node = { get: [node, end[1] === "first" ? 0 : -1] };
+      j += end[0].length;
+      continue;
+    }
     const dot = stickyAt(REF_DOT, s, j);
     if (dot) {
       if (node !== null) node = { get: [node, dot[1]] };
@@ -660,7 +668,7 @@ function printInlineRef(ref: string): string | null {
     else if (seg.length > 0 && !/["\\{}\n\r]/.test(seg)) out += `["${seg}"]`;
     else return null;
   }
-  return out;
+  return displayRefPath(out);
 }
 
 /**
@@ -682,7 +690,8 @@ function printRefExpr(v: unknown): string | null {
     return /["\\\n\r]/.test(key) ? null : `${head}["${key}"]`;
   }
   if (typeof key === "number" && afterComputed) {
-    return Number.isSafeInteger(key) && key >= 0 && !Object.is(key, -0) ? `${head}[${key}]` : null;
+    if (!Number.isSafeInteger(key) || Object.is(key, -0)) return null;
+    return key === -1 ? `${head}.last()` : `${head}[${key}]`;
   }
   const computed = printRefExpr(key);
   return computed === null ? null : `${head}[${computed}]`;
@@ -988,7 +997,7 @@ export function serializeTemplate(parts: ExprPart[]): string {
         out += p.value ?? "";
         break;
       case "var":
-        out += `${OPEN} ${p.ref ?? ""} ${CLOSE}`;
+        out += `${OPEN} ${displayRefPath(p.ref ?? "")} ${CLOSE}`;
         break;
       case "secret":
         out += `${OPEN} ${SECRET_PREFIX}${p.ref ?? ""} ${CLOSE}`;
