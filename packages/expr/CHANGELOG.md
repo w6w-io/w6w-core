@@ -5,6 +5,15 @@ All notable changes to `@w6w/expr` are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.9]
+
+### Added
+
+- Array items by position in a reference path: `items[-1]` (from the end), `items.first()` and
+  `items.last()`, in `{{ }}` markers, inline expressions and readable conditions. They read as the
+  dot path `items.0` / `items.-1`, and a `-1` segment saves back as `.last()`. A negative segment
+  counts from the end only on an array. New exports `arrayIndex` and `displayRefPath`.
+
 ## [0.1.8]
 
 ### Changed

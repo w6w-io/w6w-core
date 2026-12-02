@@ -183,7 +183,8 @@ Deno.test("get: one own key or array index of a computed value, else null", () =
   assertEquals(evaluate({ get: [{ var: "arr" }, 1] }, data), "y");
   assertEquals(evaluate({ get: [{ var: "arr" }, "1"] }, data), "y");
   assertEquals(evaluate({ get: [{ var: "arr" }, 2] }, data), null); // out of range
-  assertEquals(evaluate({ get: [{ var: "arr" }, -1] }, data), null);
+  assertEquals(evaluate({ get: [{ var: "arr" }, -1] }, data), "y"); // negative counts from the end
+  assertEquals(evaluate({ get: [{ var: "arr" }, -3] }, data), null);
   assertEquals(evaluate({ get: [{ var: "arr" }, "01"] }, data), null);
   assertEquals(evaluate({ get: [{ var: "o" }, "missing"] }, data), null);
   assertEquals(evaluate({ get: [{ var: "o" }, "constructor"] }, data), null); // own keys only
