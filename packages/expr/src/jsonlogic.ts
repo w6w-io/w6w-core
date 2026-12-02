@@ -17,7 +17,7 @@
  * Reference: https://jsonlogic.com/operations.html
  */
 
-import { normalizeRefPath } from "./ref-path.ts";
+import { arrayIndex, normalizeRefPath } from "./ref-path.ts";
 
 export class ExprError extends Error {
   constructor(message: string) {
@@ -40,6 +40,12 @@ function getVar(data: unknown, path: unknown, fallback: unknown): unknown {
     if (cur === null || cur === undefined) return fallback ?? null;
     // Own properties only (primitives boxed so string `length`/indices still resolve): a
     // prototype member (`constructor`, `__proto__`, `toString`) reads as a missing key.
+    // An array reads an index from either end (`0`, `-1` = the last item).
+    const at = Array.isArray(cur) ? arrayIndex(cur.length, part) : undefined;
+    if (at !== undefined) {
+      cur = (cur as unknown[])[at];
+      continue;
+    }
     const boxed = Object(cur) as Record<string, unknown>;
     cur = Object.hasOwn(boxed, part) ? boxed[part] : undefined;
   }
@@ -47,21 +53,18 @@ function getVar(data: unknown, path: unknown, fallback: unknown): unknown {
 }
 
 /**
- * `get`: one own key of an object, or one index of an array (an integer, or a string of digits),
+ * `get`: one own key of an object, or one index of an array (an integer, or a string of digits;
+ * negative counts from the end),
  * or `null` — for a missing key, a prototype member, a non-object base, or a key that is not a
  * string/number. The key is used whole: `"a.b"` is the key `a.b`, never the path `a` → `b`.
  */
 function getKey(base: unknown, key: unknown): unknown {
   if (base === null || typeof base !== "object") return null;
   if (Array.isArray(base)) {
-    const index = typeof key === "number"
-      ? key
-      : typeof key === "string" && /^(?:0|[1-9]\d*)$/.test(key)
-      ? Number(key)
-      : NaN;
-    return Number.isSafeInteger(index) && index >= 0 && index < base.length
-      ? (base[index] ?? null)
-      : null;
+    const index = typeof key === "number" || typeof key === "string"
+      ? arrayIndex(base.length, key)
+      : undefined;
+    return index !== undefined ? (base[index] ?? null) : null;
   }
   if (typeof key !== "string" && typeof key !== "number") return null;
   const name = String(key);
