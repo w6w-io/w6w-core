@@ -778,3 +778,34 @@ with `last` the third decision; with `maxIterations: 2` fail `loop_max_reached` 
 `{{ loop.page < 100 }}`, it MUST read `loop.page` as 0, 50 and 100 and output `pages: 3` with the six
 records in order. A `while-end` outside a `while` body MUST fail planning with `loop_closer_orphan`.
 Reference tests: `w6w-workflow` `tests/loop_*_test.ts`.
+
+## Amendment — 2026-12-01: `@w6w/list` · `enrich` — a For each with an enriched output
+
+`@w6w/list` · `enrich` ("Enrich each item") is a `foreach` whose output is the input list enriched,
+not the per-iteration results. Everything else is a `foreach`'s: it classifies as a control node;
+`with.body` lists the step ids it owns; its edges are routed `each` (to `body[0]`) and `done`; a
+body step reads `foreach.item` / `foreach.index` / `foreach.loops`; a body step reading the opener's
+own output fails planning. The host answers its decision with `{ items, saveAs }`, refusing `items`
+that is not an array (`param_invalid`).
+
+### `saveAs` and the output
+
+`saveAs` is one field name: trimmed, no `.`, and not `__proto__`, `prototype` or `constructor`
+(`param_invalid`). With `r` the output of the body's last step for item `x` (as for `foreach`):
+
+- `saveAs` empty or unset → the item becomes `r`, or stays `x` when `r` is `undefined`.
+- `saveAs` set → the item becomes a copy of `x` (or `{ value: x }` when `x` is not a plain object)
+  with `[saveAs]: r`, `null` when `r` is `undefined`.
+
+The output is `{ items }` in input order, the shape every other `@w6w/list` action returns, so
+`nodes.<id>.output.items` binds straight into a downstream list step. Iterations are recorded as for
+`foreach`.
+
+### Conformance (additive)
+
+An engine MUST, with `enrich` over `[{ id: 1, name: "Jazz" }]`, body `[score]` and
+`saveAs:
+"match"`, output `{ items: [{ id: 1, name: "Jazz", match: <score's output> }] }`; with
+`saveAs` empty, output `{ items: [<score's output>] }`; over `[]`, run no body step and output
+`{ items: [] }`; and fail `param_invalid` for non-array `items` before any body step. Reference
+tests: `w6w-workflow` `tests/list_enrich_test.ts`.
