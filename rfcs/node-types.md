@@ -1612,3 +1612,92 @@ an edge, so the workflow graph stays a DAG.
 A single-node Test of a body step may carry the pass it is tested in as its start state's `loop`
 (`index`, `iteration`, `page`, `continuation`, `meta`, `previous`, `loops`), as it may carry
 `foreach`; the host treats it as data only.
+
+## Amendment — 2026-12-01: `@w6w/document` · `save` and `@w6w/files` · `read`
+
+> **Additive.** It edits none of the following, which **stand unedited**, superseded in reading by
+> this amendment:
+>
+> - the
+>   [2026-08-11 `@w6w/document` amendment](#amendment--2026-08-11-the-w6wdocument-host-node-f-3):
+>   its sentence "`@w6w/document` is **read-only in v1**", its reserved-pseudo-app row (`get` only),
+>   and its last conformance bullet (reject any action other than `get`; MUST NOT add `set` or
+>   `upsert`). `@w6w/document` now has `get` and `save`, and a host rejects any other action;
+> - the
+>   [2026-11-10 `@w6w/csv` and `@w6w/files` amendment](#amendment--2026-11-10-the-w6wcsv-and-w6wfiles-host-nodes):
+>   "`@w6w/files` — one action" and its conformance bullet naming `save` as the one `@w6w/files`
+>   action. `@w6w/files` now has `save` and `read`;
+> - the paragraph under [Non-echo classification](#non-echo-classification) in the 2026-10-24
+>   `@w6w/model` amendment, whose list of apps subject to the secret-echo refusal now also includes
+>   `@w6w/document`.
+>
+> Like the 2026-11-10 amendment, it has no companion amendment in
+> [`invocation.md`](./invocation.md): the host performs the work.
+
+A workflow could read a document and save a file, but not the reverse: it could not write a document
+back, and it could not load a file it had saved. This amendment adds the two missing directions.
+
+### Reserved internal pseudo-apps
+
+| Id              | Action | Title | Input (`with`)                 | Output                                                                 |
+| --------------- | ------ | ----- | ------------------------------ | ---------------------------------------------------------------------- |
+| `@w6w/document` | `save` | Save  | `key`\*, `content`\*, `format` | `{ key, format, content, created }`                                    |
+| `@w6w/files`    | `read` | Load  | `path`\*                       | `{ fileId, versionId, path, size, sha256, contentType, text?, file? }` |
+
+A `*` marks a required param.
+
+**`@w6w/document` · `save`** writes one document, by key, in the run's own
+`(tenant, subject, project)`. A key with no document creates a private one (`created: true`); a key
+the run's subject already holds is overwritten in place (`created: false`). `content` is stored
+verbatim when it is a string and as JSON otherwise; a value JSON cannot represent fails
+`invalid_content`. `format` is one of `json`, `yaml`, `markdown`, `html`, `text`; when absent, an
+existing document keeps its format, and a new one is `text` for string content and `json` otherwise.
+The output is `get`'s envelope with `created` added, so a downstream step reads the saved content
+exactly as it would after a `get`. The key follows the document key rules (at most 128 characters,
+not blank) and the stored content is capped at 1 MiB (`content_too_large`).
+
+A key held **only by a tenant-shared document** (one synced from the project's repository) is
+refused `document_read_only`, and nothing is written. A run never overwrites a synced document, and
+creating a private one under the same key would silently shadow it for that subject, because a
+private document wins a key collision on read. Two first saves of one key that race both succeed:
+the loser updates the winner's row.
+
+**`@w6w/files` · `read`** loads the **latest** version of the saved file at `path`, in the run's own
+account and project; the path is compared exactly as `save` compares it (case-folded,
+NFC-normalised). The output carries the version's metadata, plus `text` when the content decodes as
+UTF-8, and `file`, a run file holding the bytes, when the host has run file storage. Content over
+the run file size limit is refused `content_too_large` rather than returned without its file. A path
+with no saved file fails `file_not_found`, with the message `file not found: "<path>"`. Its other
+errors are the fixed messages of `save`.
+
+### Scope
+
+Neither action has a scope param. Ignored if present in `with`: `scope`, `account`, `project`,
+`tenant`, `subject`, `shared`, and for `read` also `fileId` and `versionId`. A file is addressed by
+its path alone, and a document by its key alone.
+
+### Echo classification
+
+`@w6w/document` is now a **secret-echo** app. What `save` writes is stored and readable by every
+member of the project, and its output echoes the content into the run. It moves into the engine's
+`SECRET_ECHO_APPS` and out of the host's `NON_ECHO_INTERNAL_APPS`, so a `get` step whose raw `with`
+reads a vault secret is refused as well. `@w6w/files` was already secret-echo.
+
+### Spoke rule
+
+Both actions need host storage. A workflow with either step is not spoke-eligible, under the
+existing reasons `document_step` and `files_step`.
+
+### Conformance (additive)
+
+A host that implements these actions MUST:
+
+- Accept exactly `get` and `save` under `@w6w/document`, and exactly `save` and `read` under
+  `@w6w/files`, and reject any other action.
+- Bind both to the run's own scope and project, ignoring the params listed under Scope.
+- Refuse a `@w6w/document` · `save` whose key is held only by a tenant-shared document, writing
+  nothing, and never create a private document that shadows it.
+- Fail a `@w6w/files` · `read` with no saved file at the path, with a message that contains the
+  path.
+- Classify `@w6w/document` as secret-echo (`SECRET_ECHO_APPS`, absent from
+  `NON_ECHO_INTERNAL_APPS`).
