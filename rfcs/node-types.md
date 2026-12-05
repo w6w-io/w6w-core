@@ -635,10 +635,11 @@ live connections and decrypted secrets.
 > superseded in reading by this amendment — identified here by table/row/column rather than
 > reproduced verbatim, so that a whole-file search for any of their exact wording still returns
 > exactly the one hit each already has today, proving none of the three moved:
+>
 > - the [Node kinds](#node-kinds) table's `internal` row, in its **Examples** column — two items
 >   separated by a middle dot: running JavaScript code, then setting typed workflow variables;
-> - the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table's `@w6w/script` row, in
->   its **Input (`with`)** column — a two-key object: a required `code` string and an optional
+> - the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table's `@w6w/script` row,
+>   in its **Input (`with`)** column — a two-key object: a required `code` string and an optional
 >   `input`;
 > - the [Conformance](#conformance) section's bullet requiring a host to run `@w6w/script`'s `run`
 >   action with no ambient authority, whose parenthetical names network, filesystem, and environment
@@ -650,14 +651,14 @@ live connections and decrypted secrets.
 > this file.
 
 `@w6w/script`·`run` gains an optional `language` param: an enum, v1 values `"javascript"` and
-`"python"`, defaulting to `"javascript"` when omitted. Its `with` shape is unchanged in cardinality —
-still exactly the required code string plus the existing optional input, per the table above —
+`"python"`, defaulting to `"javascript"` when omitted. Its `with` shape is unchanged in cardinality
+— still exactly the required code string plus the existing optional input, per the table above —
 `language` is a third, optional sibling key on that same object, not a replacement for either
-existing one. **Omitting `language` leaves every existing
-step's behaviour byte-identical to today**: the node still runs its `code` as JavaScript, with the
-same input/output contract, the same sandbox posture, and the same failure shape as before this
-amendment existed. A workflow authored before this amendment, with no `language` key at all, is a
-valid `language: "javascript"` step under it.
+existing one. **Omitting `language` leaves every existing step's behaviour byte-identical to
+today**: the node still runs its `code` as JavaScript, with the same input/output contract, the same
+sandbox posture, and the same failure shape as before this amendment existed. A workflow authored
+before this amendment, with no `language` key at all, is a valid `language: "javascript"` step under
+it.
 
 ### Conformance (additive)
 
@@ -675,7 +676,7 @@ A host that implements the `language` param on `@w6w/script`·`run` MUST:
   pre-execution rejection this RFC already requires for the node's other malformed params (see the
   `@w6w/document` and `@w6w/template` amendments above), carrying the same error shape a host uses
   for its other internal-node param errors (the `{ code, message }` shape recorded on
-  [NodeRun](#noderun)`.error`). A host never starts running step code on an unrecognised `language`
+  [NodeRun](#noderun) `.error`). A host never starts running step code on an unrecognised `language`
   and then fails partway through.
 - Deny network access to the Python execution path in v1. This is a **deliberate v1 scoping
   decision**, not an inherent property of the Python language or of this RFC's sandbox model — a
@@ -698,24 +699,34 @@ graph composition already available via `@w6w/control`, not a property this amen
 > This section is **additive**. It **supersedes** the following base text in
 > [Ports & cardinality](#ports--cardinality), each quoted exactly; the base is left in place:
 >
-> 1. "By default a node has **one** input port and **one** output port: it accepts a single incoming edge and exposes a single outgoing port."
+> 1. "By default a node has **one** input port and **one** output port: it accepts a single incoming
+>    edge and exposes a single outgoing port."
 > 2. Field-table row `ports`: "Omitted ⇒ `{ in: 1, out: 1 }`."
-> 3. Field-table row `ports.in`: "Max incoming edges this node accepts. Defaults to `1`." (the `in` default of `1` is **kept**; the type is now `PortCount`).
+> 3. Field-table row `ports.in`: "Max incoming edges this node accepts. Defaults to `1`." (the `in`
+>    default of `1` is **kept**; the type is now `PortCount`).
 > 4. Field-table row `ports.out`: "Number of outgoing ports this node exposes. Defaults to `1`."
-> 5. Semantics bullet "**Omitted ⇒ `{ in: 1, out: 1 }`.** The default reproduces today's single-in / single-out step exactly".
-> 6. Semantics bullet "`out` defaults to `1`; a node exposes one outgoing port unless it declares otherwise." and its parenthetical "`out` describes the node's static port count, not its dynamic fan-out."
-> 7. "A host that does not understand `ports` reads a step as `{ in: 1, out: 1 }`, which is exactly the pre-existing behavior." (a host that ignores `ports` now reads `{ in: 1, out: "many" }`; since the engine never reads ports, runtime behavior is unchanged).
+> 5. Semantics bullet "**Omitted ⇒ `{ in: 1, out: 1 }`.** The default reproduces today's single-in /
+>    single-out step exactly".
+> 6. Semantics bullet "`out` defaults to `1`; a node exposes one outgoing port unless it declares
+>    otherwise." and its parenthetical "`out` describes the node's static port count, not its
+>    dynamic fan-out."
+> 7. "A host that does not understand `ports` reads a step as `{ in: 1, out: 1 }`, which is exactly
+>    the pre-existing behavior." (a host that ignores `ports` now reads `{ in: 1, out: "many" }`;
+>    since the engine never reads ports, runtime behavior is unchanged).
 > 8. The field type `number` on `ports.in` / `ports.out` (now `PortCount`).
 >
-> Wherever the base text above asserts `out: 1`, read this amendment instead. Every other line of the
-> base section, including the example and the "Additive & backward-compatible" paragraph, stands
+> Wherever the base text above asserts `out: 1`, read this amendment instead. Every other line of
+> the base section, including the example and the "Additive & backward-compatible" paragraph, stands
 > unedited, except as read through items 1–8.
 
 ### Types
 
 ```ts
 type PortCount = number | "many";
-interface Ports { in?: PortCount; out?: PortCount }
+interface Ports {
+  in?: PortCount;
+  out?: PortCount;
+}
 ```
 
 A `PortCount` is an integer ≥ 0 or the sentinel `"many"` (unbounded). The sentinel is the only
@@ -723,9 +734,9 @@ serialized spelling of "unbounded"; tools may use `Infinity` in memory but MUST 
 
 ### Defaults and meaning
 
-| Field | Absent ⇒ | Meaning |
-| --- | --- | --- |
-| `in` | `1` | Max inbound edges the node accepts. `0` = **no inbound edge** is accepted (a root/trigger-like node). `> 1` or `"many"` = fan-in. |
+| Field | Absent ⇒ | Meaning                                                                                                                                       |
+| ----- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `in`  | `1`      | Max inbound edges the node accepts. `0` = **no inbound edge** is accepted (a root/trigger-like node). `> 1` or `"many"` = fan-in.             |
 | `out` | `"many"` | Max outgoing edges **per lane** (the success lane and the error lane are counted separately). A finite `out` is a cap; `"many"` is unbounded. |
 
 So an omitted `ports` now means `{ in: 1, out: "many" }`: a step may feed any number of successors
@@ -745,11 +756,18 @@ silently dropped.
 
 ## Amendment — 2026-10-22: `NodeRun` versus `NodeExecution` (cross-reference)
 
-> **Additive; no earlier sentence is edited.** Cross-reference to [Engine RFC — Amendment — 2026-10-22: run-record terms](./engine.md#amendment--2026-10-22-run-record-terms-are-nodes--nodeexecutionnodeid) and [Workflow RFC — Amendment — 2026-10-22: workflow vertices are `nodes`](./workflow.md#amendment--2026-10-22-workflow-vertices-are-nodes).
+> **Additive; no earlier sentence is edited.** Cross-reference to
+> [Engine RFC — Amendment — 2026-10-22: run-record terms](./engine.md#amendment--2026-10-22-run-record-terms-are-nodes--nodeexecutionnodeid)
+> and
+> [Workflow RFC — Amendment — 2026-10-22: workflow vertices are `nodes`](./workflow.md#amendment--2026-10-22-workflow-vertices-are-nodes).
 
-- [`NodeRun`](#noderun) **remains the executeNode record**, unchanged, with its `nodeId` field. It is not renamed.
-- The run-state record is **`NodeExecution{nodeId}`**, held in canonical **`RunState.nodes`**; the wire also emits the `steps`/`stepId` aliases on read, and persisted columns are not renamed. These terms are stated once, in the Engine RFC.
-- Wherever this file says "step" for a workflow vertex it means a **node** (`Workflow.nodes`; `steps.<id>` remains a permanent alias of `nodes.<id>`).
+- [`NodeRun`](#noderun) **remains the executeNode record**, unchanged, with its `nodeId` field. It
+  is not renamed.
+- The run-state record is **`NodeExecution{nodeId}`**, held in canonical **`RunState.nodes`**; the
+  wire also emits the `steps`/`stepId` aliases on read, and persisted columns are not renamed. These
+  terms are stated once, in the Engine RFC.
+- Wherever this file says "step" for a workflow vertex it means a **node** (`Workflow.nodes`;
+  `steps.<id>` remains a permanent alias of `nodes.<id>`).
 
 ## Amendment — 2026-10-24: the `@w6w/model` host node (F-3)
 
@@ -757,8 +775,7 @@ silently dropped.
 > introduces no breaking change. It reserves one more id in the `@w6w/*` namespace and routes it
 > through the existing single invoke seam — the host performs the provider call, so, like the
 > [2026-08-11 `@w6w/document` amendment](#amendment--2026-08-11-the-w6wdocument-host-node-f-3) and
-> unlike the 2026-07-23 triple, it has no companion amendment in
-> [`invocation.md`](./invocation.md).
+> unlike the 2026-07-23 triple, it has no companion amendment in [`invocation.md`](./invocation.md).
 
 `@w6w/model` is a new **internal host node**: an `@w6w/*` pseudo-app the platform executes itself to
 talk to a **model provider** on the run's own account — one completion, a listing of a provider
@@ -784,9 +801,9 @@ invoke seam — there is no parallel code path:
 
 Routing is unchanged: `isInternalApp("@w6w/model")` is `true` (the reserved `@w6w/` prefix), so
 `ctx.invoke` / `invokeAction` dispatches it to the **host's internal node processor** — the same
-processor that runs `@w6w/script`, `@w6w/data` and `@w6w/document` — rather than to the registry. The
-engine never holds a provider credential and never performs the call itself; it asks the host through
-the seam it already uses for every node.
+processor that runs `@w6w/script`, `@w6w/data` and `@w6w/document` — rather than to the registry.
+The engine never holds a provider credential and never performs the call itself; it asks the host
+through the seam it already uses for every node.
 
 ### Reserved internal pseudo-app
 
@@ -796,25 +813,27 @@ the seam it already uses for every node.
 | `@w6w/model` | `list-models`, `allowance` | `{ connection }`                                    | `{ models }` / the allowance | host      |
 
 - `route` names a **model route** on the run's own account. It is exactly one of the two ways to
-  address a model: a `@w6w/model` step MUST carry **either** `route` **or** the `model` + `connection`
-  pair, and a step carrying neither, or both, fails.
+  address a model: a `@w6w/model` step MUST carry **either** `route` **or** the `model` +
+  `connection` pair, and a step carrying neither, or both, fails.
 - `input` is the request body handed to the provider (e.g.
   `{ "messages": [{ "role": "user", "content": "…" }] }`, or the provider's native payload). It is
   expression-capable.
 - `dialect` (`openai` | `anthropic` | `ollama`) rewrites the result into that wire dialect;
   `response` (`output` | `raw`) selects the envelope's payload field. Both are optional: unset, the
   result keeps the provider's own shape and the envelope carries both fields.
-- `list-models` and `allowance` take a `connection` and nothing else — the connection must exist **on
-  the caller's own account**, checked exactly as the completion path checks it.
+- `list-models` and `allowance` take a `connection` and nothing else — the connection must exist
+  **on the caller's own account**, checked exactly as the completion path checks it.
 - **There is no `project`, `tenant` or `scope` param.** The call is resolved and billed under the
   run's own `(tenant, subject, project)` — the workflow's own project — never a caller-supplied one.
   A run-time string naming a project would let one run spend, and read, another project's allowance;
-  the run's own project is the only scope this node needs, and a host MUST NOT fall back to a default
-  project when the run's scope is unavailable.
-- The output of `complete` is the provider **envelope**: `{ provider, key, model, dialect, usage,
-  meta }` plus `output` (the dialect-shaped result) and/or `raw` (the provider's own response),
-  narrowed by `response`. It is deliberately **not** spread at the top level, so a provider response
-  carrying its own `model` or `usage` field cannot collide with the envelope.
+  the run's own project is the only scope this node needs, and a host MUST NOT fall back to a
+  default project when the run's scope is unavailable.
+- The output of `complete` is the provider **envelope**:
+  `{ provider, key, model, dialect, usage,
+  meta }` plus `output` (the dialect-shaped result)
+  and/or `raw` (the provider's own response), narrowed by `response`. It is deliberately **not**
+  spread at the top level, so a provider response carrying its own `model` or `usage` field cannot
+  collide with the envelope.
 
 ### Non-echo classification
 
@@ -834,11 +853,11 @@ A model call needs the host's provider credentials, egress guard and budget ledg
 
 - A host MUST classify the id in `HOST_INTERNAL_APPS` and refuse it on a spoke. With no provider
   binding available, a `@w6w/model` step executed on a spoke **fails the step** with an error whose
-  message starts `model_unavailable:` — never a success carrying an empty or `null` output, and never
-  a silent fallback to another project or another connection.
+  message starts `model_unavailable:` — never a success carrying an empty or `null` output, and
+  never a silent fallback to another project or another connection.
 - A workflow containing a `@w6w/model` step is **not spoke-eligible**: the host's eligibility report
-  names the reason `model_step`, so the workflow is not shipped to a spoke in the first place and the
-  refusal above is the defence in depth, not the normal path.
+  names the reason `model_step`, so the workflow is not shipped to a spoke in the first place and
+  the refusal above is the defence in depth, not the normal path.
 
 ### Open/closed seam
 
@@ -847,15 +866,15 @@ A model call needs the host's provider credentials, egress guard and budget ledg
 declared in the open `@w6w/workflow-types` and surfaced by `@w6w/ui`; the **implementation**
 (connection resolution, egress guard, pricing, budget reservation and the `model_usage` ledger) is
 provided by the **closed server host**. No capability implementation crosses the seam: the engine
-holds only the reserved id and routes to the host, so the OSS engine stays host-free while the private
-host owns how a model is actually called.
+holds only the reserved id and routes to the host, so the OSS engine stays host-free while the
+private host owns how a model is actually called.
 
 ### Conformance (additive)
 
 A host that implements `@w6w/model` MUST:
 
-- Classify a node whose `uses.app === "@w6w/model"` as an **internal** kind, route it through the one
-  invoke seam to the host's internal node processor, and accept no other execution path.
+- Classify a node whose `uses.app === "@w6w/model"` as an **internal** kind, route it through the
+  one invoke seam to the host's internal node processor, and accept no other execution path.
 - Support exactly three actions — `complete`, `list-models`, `allowance` — and **reject any other**
   action under this id.
 - For `complete`, require exactly one of `route` or `model` + `connection`, failing the step
@@ -872,6 +891,7 @@ A host that implements `@w6w/model` MUST:
 > This section is **additive** to the node kinds, routing, and reserved-pseudo-app tables above; it
 > introduces no breaking change and edits none of the following, which **stand unedited**,
 > superseded in reading by this amendment — identified by link and location rather than reproduced:
+>
 > - the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table, which this amendment
 >   extends with one more id;
 > - the [Node kinds](#node-kinds) table's `internal` row, whose examples this amendment extends;
@@ -883,20 +903,21 @@ A host that implements `@w6w/model` MUST:
 > it has no companion amendment in [`invocation.md`](./invocation.md): the host performs the work.
 
 `@w6w/store` is a new **internal host node**: an `@w6w/*` pseudo-app the platform executes itself to
-read and write **persistent data stores** that outlive a run — key/value entries, documents and table
-rows. Its params are ordinary expression-capable `with` values. Like `@w6w/control`, `@w6w/script`,
-`@w6w/data`, `@w6w/trigger`, `@w6w/call`, `@w6w/document`, `@w6w/template` and `@w6w/model`, it is a
-**host** node with host capabilities — **not** a sandboxed `packages/apps` app. No registered app id
-may begin with `@w6w/`, so `@w6w/store` can never collide with a catalog app.
+read and write **persistent data stores** that outlive a run — key/value entries, documents and
+table rows. Its params are ordinary expression-capable `with` values. Like `@w6w/control`,
+`@w6w/script`, `@w6w/data`, `@w6w/trigger`, `@w6w/call`, `@w6w/document`, `@w6w/template` and
+`@w6w/model`, it is a **host** node with host capabilities — **not** a sandboxed `packages/apps`
+app. No registered app id may begin with `@w6w/`, so `@w6w/store` can never collide with a catalog
+app.
 
 ### Kind & routing
 
-`@w6w/store` slots into the existing tables as an **internal** kind that routes through the one invoke
-seam — there is no parallel code path:
+`@w6w/store` slots into the existing tables as an **internal** kind that routes through the one
+invoke seam — there is no parallel code path:
 
-| Kind       | `uses.app`   | Executed by                 | Examples                          |
-| ---------- | ------------ | --------------------------- | --------------------------------- |
-| `internal` | `@w6w/store` | the **host's internal API** | read or write a persistent entry  |
+| Kind       | `uses.app`   | Executed by                 | Examples                         |
+| ---------- | ------------ | --------------------------- | -------------------------------- |
+| `internal` | `@w6w/store` | the **host's internal API** | read or write a persistent entry |
 
 Routing is unchanged: `isInternalApp("@w6w/store")` is `true` (the reserved `@w6w/` prefix), so the
 invoke seam dispatches it to the **host's internal node processor** rather than to the registry.
@@ -904,23 +925,25 @@ invoke seam dispatches it to the **host's internal node processor** rather than 
 ### Reserved internal pseudo-app
 
 `store` = store NAME in the run's account+project (never an id, never another scope). Ignored if
-present: `scope`, `account`, `project`, `tenant`, `subject`, `input`. Class: **secret-echo** (R-1) — a
-step whose raw `with` reads a vault secret is refused before invoke.
+present: `scope`, `account`, `project`, `tenant`, `subject`, `input`. Class: **secret-echo** (R-1) —
+a step whose raw `with` reads a vault secret is refused before invoke.
 
-| action | type | params | output |
-|---|---|---|---|
-| `get` | read | `store`*, `key`*, `required` (boolean, default false) | `{ found: true, key, value, version, expiresAt }` · miss: `{ found: false, key }`; miss + `required` ⇒ node error |
-| `set` | perform | `store`*, `key`*, `value`* (json), `ifVersion`, `ttlSeconds` | `{ key, value, version, expiresAt }` (echoes `value`) |
-| `delete` | perform | `store`*, `key`* | `{ key, deleted: boolean }` |
-| `increment` | perform | `store`*, `key`*, `by` (number, default 1) | `{ key, value, version }` |
-| `list` | read | `store`*, `prefix`, `cursor`, `limit` (≤200, default 50) | `{ items: Entry[], nextCursor? }` |
-| `query` | read | `store`*, `where` (json object), `order` (`col`/`-col`), `limit` | `{ items: Entry[] }` |
-| `insert` | perform | `store`*, `row`* (json), `ttlSeconds` | `{ key, value, version }` |
+| action      | type    | params                                                           | output                                                                                                            |
+| ----------- | ------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `get`       | read    | `store` _, `key`_, `required` (boolean, default false)           | `{ found: true, key, value, version, expiresAt }` · miss: `{ found: false, key }`; miss + `required` ⇒ node error |
+| `set`       | perform | `store` _, `key`_, `value`* (json), `ifVersion`, `ttlSeconds`    | `{ key, value, version, expiresAt }` (echoes `value`)                                                             |
+| `delete`    | perform | `store` _, `key`_                                                | `{ key, deleted: boolean }`                                                                                       |
+| `increment` | perform | `store` _, `key`_, `by` (number, default 1)                      | `{ key, value, version }`                                                                                         |
+| `list`      | read    | `store`*, `prefix`, `cursor`, `limit` (≤200, default 50)         | `{ items: Entry[], nextCursor? }`                                                                                 |
+| `query`     | read    | `store`*, `where` (json object), `order` (`col`/`-col`), `limit` | `{ items: Entry[] }`                                                                                              |
+| `insert`    | perform | `store` _, `row`_ (json), `ttlSeconds`                           | `{ key, value, version }`                                                                                         |
 
-A `*` marks a required param. `Entry` = `{ key, value, version, sizeBytes, expiresAt, createdAt,
-updatedAt }`. `query` and `insert` address **table** stores; `increment` addresses a **kv** store whose
-value type is `number` or `integer`. Node errors are `InternalNodeError` whose message starts with the
-store error code (`data_store_not_found: …`).
+A `*` marks a required param. `Entry` =
+`{ key, value, version, sizeBytes, expiresAt, createdAt,
+updatedAt }`. `query` and `insert` address
+**table** stores; `increment` addresses a **kv** store whose value type is `number` or `integer`.
+Node errors are `InternalNodeError` whose message starts with the store error code
+(`data_store_not_found: …`).
 
 ### Scope, archive and expiry
 
@@ -938,9 +961,9 @@ store error code (`data_store_not_found: …`).
 
 ### Echo classification
 
-Unlike `@w6w/model`, `@w6w/store` **does copy its parameters into data a run can read back**:
-`set` and `insert` persist their params where every account member can read them, and `get` returns
-them into later step outputs. It is therefore a **secret-echo** app: it is listed in the engine's
+Unlike `@w6w/model`, `@w6w/store` **does copy its parameters into data a run can read back**: `set`
+and `insert` persist their params where every account member can read them, and `get` returns them
+into later step outputs. It is therefore a **secret-echo** app: it is listed in the engine's
 `SECRET_ECHO_APPS` ([Engine RFC](./engine.md)) and is **absent** from the host's
 `NON_ECHO_INTERNAL_APPS`. A step whose raw `with` reads a vault secret is refused before invoke
 (code `param_invalid`, phase `resolution`), exactly as for `@w6w/data`, `@w6w/template` and
@@ -948,8 +971,8 @@ them into later step outputs. It is therefore a **secret-echo** app: it is liste
 
 ### Spoke refusal
 
-A store needs the host's database, which a **spoke** does not hold. So `@w6w/store` is a **host-only**
-node:
+A store needs the host's database, which a **spoke** does not hold. So `@w6w/store` is a
+**host-only** node:
 
 - A host MUST classify the id in `HOST_INTERNAL_APPS` and refuse it on a spoke: a `@w6w/store` step
   executed on a spoke **fails the step** — never a success carrying an empty or `null` output.
@@ -958,9 +981,9 @@ node:
 
 ### Open/closed seam
 
-`@w6w/store` sits on the same open/closed boundary as `@w6w/model`, `@w6w/document` and
-`ctx.invoke` (STRATEGY §5.1). The **contract** — the `@w6w/store` node kind and its reserved id
-constant `STORE_APP` — is declared in the open `@w6w/workflow-types`; the **implementation** (store
+`@w6w/store` sits on the same open/closed boundary as `@w6w/model`, `@w6w/document` and `ctx.invoke`
+(STRATEGY §5.1). The **contract** — the `@w6w/store` node kind and its reserved id constant
+`STORE_APP` — is declared in the open `@w6w/workflow-types`; the **implementation** (store
 resolution, scope binding, limits and persistence) is provided by the **closed server host**. The
 engine holds only the reserved id and routes to the host.
 
@@ -968,29 +991,29 @@ engine holds only the reserved id and routes to the host.
 
 A host that implements `@w6w/store` MUST:
 
-- Classify a node whose `uses.app === "@w6w/store"` as an **internal** kind, route it through the one
-  invoke seam to the host's internal node processor, and accept no other execution path.
-- Support exactly the seven actions `get`, `set`, `delete`, `increment`, `list`, `query`,
-  `insert`, and **reject any other** action under this id.
+- Classify a node whose `uses.app === "@w6w/store"` as an **internal** kind, route it through the
+  one invoke seam to the host's internal node processor, and accept no other execution path.
+- Support exactly the seven actions `get`, `set`, `delete`, `increment`, `list`, `query`, `insert`,
+  and **reject any other** action under this id.
 - Resolve `store` by name within the **run's own account and project**, ignoring any caller-supplied
   `scope`, `account`, `project`, `tenant`, `subject` or `input`.
 - Treat an archived store as not found (`data_store_not_found:`), and apply expiry as above.
-- Classify the id as **secret-echo** (`SECRET_ECHO_APPS`, absent from `NON_ECHO_INTERNAL_APPS`) and as
-  **host-only** (`HOST_INTERNAL_APPS`), failing the step on a spoke and refusing to ship a workflow
-  containing it to a spoke (`store_step`).
+- Classify the id as **secret-echo** (`SECRET_ECHO_APPS`, absent from `NON_ECHO_INTERNAL_APPS`) and
+  as **host-only** (`HOST_INTERNAL_APPS`), failing the step on a spoke and refusing to ship a
+  workflow containing it to a spoke (`store_step`).
 
 ## Amendment — 2026-10-30: app trigger nodes (B-1)
 
-> **Governs where it disagrees.** This amendment supersedes three statements above, and where
-> they disagree this amendment governs; nothing else in this document is edited.
+> **Governs where it disagrees.** This amendment supersedes three statements above, and where they
+> disagree this amendment governs; nothing else in this document is edited.
 >
 > 1. Non-Goals, "App-declared triggers and subscription delivery — see `trigger.md`. This RFC adds
 >    only **system** triggers (manual)." — an _app_ trigger is now also expressible as a node
 >    (below). Subscription delivery itself stays in `trigger.md`.
 > 2. "Triggers as nodes", "`Workflow.trigger` field and the trigger node are two views of the same
->    fact; the field is authoritative for _how a run is launched_ …, the node is its position in
->    the DAG." — for an **app** trigger node there is no `Workflow.trigger` field to be a second
->    view: the node IS the trigger, and a workflow may hold several.
+>    fact; the field is authoritative for _how a run is launched_ …, the node is its position in the
+>    DAG." — for an **app** trigger node there is no `Workflow.trigger` field to be a second view:
+>    the node IS the trigger, and a workflow may hold several.
 > 3. "Only **manual** is defined here. `schedule` and `event` remain as in `trigger.md`;
 >    app-declared triggers are out of scope." — app-declared triggers are in scope as nodes, per
 >    this amendment.
@@ -1000,19 +1023,26 @@ A host that implements `@w6w/store` MUST:
 An **app trigger node** is an ordinary app-Action node with one additive marker:
 
 ```json
-{ "id": "updated", "uses": { "app": "eventbrite", "action": "event-updated",
-                             "connection": "conn_1", "trigger": true },
-  "with": { "event_id": "123" } }
+{
+  "id": "updated",
+  "uses": {
+    "app": "eventbrite",
+    "action": "event-updated",
+    "connection": "conn_1",
+    "trigger": true
+  },
+  "with": { "event_id": "123" }
+}
 ```
 
 - `uses.trigger: true` (absent means a plain app Action node). `uses.action` is the **trigger key**
   the app declares; `with` carries the trigger's params; `uses.connection` is the connection the
   trigger authenticates with. The `{ function }` arm has no such marker.
 - `classifyNode` yields `"trigger"` for it (before the reserved-`@w6w/` arm), in addition to
-  `@w6w/trigger`. `isTriggerNode` is true for `@w6w/trigger`, `@w6w/webhook`, `@w6w/scheduler`
-  and any `uses.trigger: true` node.
-- Executing it is a **pass-through of the fired event payload** (like `@w6w/webhook`); the host
-  does not invoke the vendor action.
+  `@w6w/trigger`. `isTriggerNode` is true for `@w6w/trigger`, `@w6w/webhook`, `@w6w/scheduler` and
+  any `uses.trigger: true` node.
+- Executing it is a **pass-through of the fired event payload** (like `@w6w/webhook`); the host does
+  not invoke the vendor action.
 - **Multiple triggers.** A workflow may hold several trigger nodes of any of these grammars.
 - The **poll interval is not part of the node in v1** (planner ruling P-1): the host's polling
   cadence is its own concern, not a param of the definition.
@@ -1022,23 +1052,25 @@ An **app trigger node** is an ordinary app-Action node with one additive marker:
 A fire starts the run at the trigger node that fired (`RunSeed.entry`). With `entry` set, only the
 entry node and the nodes reachable from it via edges execute; every other root — trigger-class or
 not — is recorded skipped, and so is every node reachable only from skipped roots; a join reachable
-from the entry still runs. With `entry` absent, every root starts. See the [Engine RFC amendment](./engine.md#amendment--2026-10-30-trigger-entry-run-start-b-1).
+from the entry still runs. With `entry` absent, every root starts. See the
+[Engine RFC amendment](./engine.md#amendment--2026-10-30-trigger-entry-run-start-b-1).
 
 **Alternate entries (2026-11-01).** Any step with an entry port may be the target of edges from
 several triggers or several upstream paths — two triggers into one step, or a second path joining
 the first part-way. This qualifies [`ports.in`](#field-reference-stored): only `in: 0` (no entry
 port) binds; `in > 1` is a rendering hint, and an authoring tool must add an inbound edge, never
 replace one. Per run, such a step runs **once**, after its predecessors on the fired path settle;
-predecessors skipped `not_on_path` neither block it nor run it again.
-Subscriptions for app trigger nodes are derived from the saved definition on publish; see the
+predecessors skipped `not_on_path` neither block it nor run it again. Subscriptions for app trigger
+nodes are derived from the saved definition on publish; see the
 [Trigger RFC amendment](./trigger.md#amendment--2026-10-30-trigger-nodes-bind-subscriptions-b-1).
 
 ## Amendment — 2026-10-30: run data in `@w6w/script` — `input` bindings, literal `code`, `digest`
 
-> **Additive.** Qualifies the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table's
-> `@w6w/script` row and the [Workflow RFC](./workflow.md)'s root-anchored template strings
+> **Additive.** Qualifies the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps)
+> table's `@w6w/script` row and the [Workflow RFC](./workflow.md)'s root-anchored template strings
 > ([amendment 2026-08-14](./workflow.md#amendment--2026-08-14-root-anchored-template-strings-in-with-values))
-> and template-strings-as-authored-form ([amendment 2026-10-29](./workflow.md#amendment--2026-10-29-template-strings-are-the-authored-form))
+> and template-strings-as-authored-form
+> ([amendment 2026-10-29](./workflow.md#amendment--2026-10-29-template-strings-are-the-authored-form))
 > for exactly one `with` key. It adds no scope root and no marker form, and edits no sentence above.
 
 **`code` is source text, never a template.** A host resolves no `{{ }}` marker, `$` marker or
@@ -1051,15 +1083,17 @@ rule is per app and per key; a `code` param of any other app resolves as before.
 
 **Run data enters through `input`.** The optional `input` key is an ordinary `with` value, so its
 markers resolve type-preserved under the existing rules: `"{{ nodes.fetch.output }}"` delivers the
-upstream object itself, and an object of bindings — `{ "order": "{{ nodes.fetch.output }}",
-"region": "{{ var.region }}" }` — delivers an object of typed values. The script reads it as `input`
-in both languages. An editor declares `input` as a `json` param with the `whole` flag
+upstream object itself, and an object of bindings —
+`{ "order": "{{ nodes.fetch.output }}",
+"region": "{{ var.region }}" }` — delivers an object of
+typed values. The script reads it as `input` in both languages. An editor declares `input` as a
+`json` param with the `whole` flag
 ([Param RFC, amendment 2026-10-30](./param.md#amendment--2026-10-30-hidden-and-whole-param-flags)).
 
 **`digest(value, algorithm?)`.** Both v1 languages expose a `digest` function to step code. It
 returns the lowercase hex digest of `value` under `algorithm` — `"sha256"` when omitted, else one of
-`"sha1"`, `"sha256"`, `"sha384"`, `"sha512"`, case-insensitive, `-` ignored. A string is hashed as its
-UTF-8 text and bytes as themselves; any other value is hashed as the UTF-8 of its JSON text with
+`"sha1"`, `"sha256"`, `"sha384"`, `"sha512"`, case-insensitive, `-` ignored. A string is hashed as
+its UTF-8 text and bytes as themselves; any other value is hashed as the UTF-8 of its JSON text with
 object keys sorted and no insignificant whitespace. In JavaScript it returns a promise; in Python it
 returns the string.
 
@@ -1072,8 +1106,8 @@ A host that implements `@w6w/script`·`run` MUST:
   Testably: a step whose `code` is `return "{{ var.x }}";` returns the text `{{ var.x }}`;
 - exclude `code` from every reference or secret-name walk over the step's `with` block;
 - resolve `input` exactly as any other `with` value;
-- give `digest` the same result for the same value in both languages. Testably:
-  `digest("abc")` is `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`, and
+- give `digest` the same result for the same value in both languages. Testably: `digest("abc")` is
+  `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`, and
   `digest({ "b": 1, "a": [true, null] })` equals `digest({ "a": [true, null], "b": 1 })` and the
   Python twin's result for the same dict;
 - refuse an algorithm outside the four names, failing the step with a message naming it.
@@ -1083,17 +1117,17 @@ A host MAY expose further helpers; `digest` is the only one this amendment requi
 ## Amendment — 2026-10-30: the `"typescript"` value of `@w6w/script`'s `language`
 
 > **Additive.** Adds a third value to the `language` enum of the
-> [2026-09-19 amendment](#amendment--2026-09-19-the-language-param-on-w6wscriptrun-f-1). It edits
-> no sentence above; that amendment's Conformance bullets bind `"typescript"` as they bind every
-> other value.
+> [2026-09-19 amendment](#amendment--2026-09-19-the-language-param-on-w6wscriptrun-f-1). It edits no
+> sentence above; that amendment's Conformance bullets bind `"typescript"` as they bind every other
+> value.
 
-`language: "typescript"` runs `code` as JavaScript after its TypeScript syntax is erased.
-Type-only syntax (annotations, interfaces, type aliases, generics, `as` casts) is removed, and
-emitting syntax (`enum`, parameter properties) compiles to its JavaScript form. **Types are not
-checked**: a step that a type checker would reject still runs, so the dialect is a way to write
-types, not a gate. Everything else is the JavaScript path's: the same function-body contract, the
-same `input`, `digest` and `fetch`, the same sandbox, timeout and failure shape. Every
-JavaScript body is a valid TypeScript body.
+`language: "typescript"` runs `code` as JavaScript after its TypeScript syntax is erased. Type-only
+syntax (annotations, interfaces, type aliases, generics, `as` casts) is removed, and emitting syntax
+(`enum`, parameter properties) compiles to its JavaScript form. **Types are not checked**: a step
+that a type checker would reject still runs, so the dialect is a way to write types, not a gate.
+Everything else is the JavaScript path's: the same function-body contract, the same `input`,
+`digest` and `fetch`, the same sandbox, timeout and failure shape. Every JavaScript body is a valid
+TypeScript body.
 
 ### Conformance (additive)
 
@@ -1106,30 +1140,31 @@ A host that implements `language: "typescript"` MUST:
 
 ## Amendment — 2026-10-31: `vars`, `consts` and `state` in `@w6w/script`
 
-> **Additive.** Extends the [2026-10-30 run-data amendment](#amendment--2026-10-30-run-data-in-w6wscript--input-bindings-literal-code-digest):
+> **Additive.** Extends the
+> [2026-10-30 run-data amendment](#amendment--2026-10-30-run-data-in-w6wscript--input-bindings-literal-code-digest):
 > `input` stays the bound contract; this adds three read-only names the code sees beside it. No
 > `with` key, scope root or marker form is added.
 
 Step code in every language reads, besides `input` and `digest`:
 
-| Name | Holds | Same value as |
-|---|---|---|
-| `vars` | the run's variables, by name | `{{ var.<name> }}` |
-| `consts` | the account's constants, by name (always `account_id`) | `{{ const.<name> }}` |
-| `state` | `{ nodes, trigger, foreach? }` — upstream step records, the trigger, a For each iteration | `{{ nodes.<id>.output }}`, `{{ trigger.event }}`, `{{ foreach.item }}` |
+| Name     | Holds                                                                                     | Same value as                                                          |
+| -------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `vars`   | the run's variables, by name                                                              | `{{ var.<name> }}`                                                     |
+| `consts` | the account's constants, by name (always `account_id`)                                    | `{{ const.<name> }}`                                                   |
+| `state`  | `{ nodes, trigger, foreach? }` — upstream step records, the trigger, a For each iteration | `{{ nodes.<id>.output }}`, `{{ trigger.event }}`, `{{ foreach.item }}` |
 
-They are a snapshot taken when the step starts, resolved by the host and handed to the sandbox
-with `input`; the sandbox has no path back to the host, a database or a vault for them. Writing to
-them changes nothing outside the step (JavaScript and TypeScript receive them frozen). A script
-whose code declares a name of its own (`const state = …`) shadows the global and still compiles.
-The engine passes the snapshot on the step's invoke request (`InvokeStepRequest.script`); a host
-running a script outside a run (a single-node test, an ad-hoc invoke, a Function adapter pass)
-builds it from the same values its `{{ }}` resolution reads there.
+They are a snapshot taken when the step starts, resolved by the host and handed to the sandbox with
+`input`; the sandbox has no path back to the host, a database or a vault for them. Writing to them
+changes nothing outside the step (JavaScript and TypeScript receive them frozen). A script whose
+code declares a name of its own (`const state = …`) shadows the global and still compiles. The
+engine passes the snapshot on the step's invoke request (`InvokeStepRequest.script`); a host running
+a script outside a run (a single-node test, an ad-hoc invoke, a Function adapter pass) builds it
+from the same values its `{{ }}` resolution reads there.
 
-**An empty Input means `input` is `state`.** When a `run` step's Input binding is empty (no `with.input`,
-or an empty one), the code's `input` is the same `state` snapshot, so a script with no binding still
-reads the upstream records and the trigger. A non-empty binding is unchanged: `input` is exactly what
-it resolves to.
+**An empty Input means `input` is `state`.** When a `run` step's Input binding is empty (no
+`with.input`, or an empty one), the code's `input` is the same `state` snapshot, so a script with no
+binding still reads the upstream records and the trigger. A non-empty binding is unchanged: `input`
+is exactly what it resolves to.
 
 **Secrets never reach these names.** The snapshot is built from an allowlist of roots: `secrets`,
 `documents`, a Function's `inputs`/`output` and credentials are never in it. A host MUST also keep
@@ -1148,9 +1183,9 @@ returns the account id, and a step run with a var whose value is a sealed envelo
 
 Additive; existing definitions are unchanged.
 
-- **`disabled?: boolean`** is engine semantics, stored in the definition: `true` means the node never
-  executes in any run (published, triggered, manual or partial). It is recorded `skipped` and its
-  outgoing edges are skipped, so what depends only on it does not run (Engine RFC, 2026-10-31).
+- **`disabled?: boolean`** is engine semantics, stored in the definition: `true` means the node
+  never executes in any run (published, triggered, manual or partial). It is recorded `skipped` and
+  its outgoing edges are skipped, so what depends only on it does not run (Engine RFC, 2026-10-31).
   Absent or `false` runs as before. An editor writes the key only when it is `true`.
 - **`ui?: { paused?: boolean }`** is authoring presentation, like `position`: the engine never reads
   it. `paused` marks where the editor's ▶ "run from here" stops; the editor sends paused ids as
@@ -1160,13 +1195,13 @@ Additive; existing definitions are unchanged.
 
 `@w6w/race` · `race` is a flow-control node with many incoming connections and one outgoing
 connection. It has no configuration fields. The first **live** incoming edge claims it; skipped,
-disabled and inactive trigger paths do not count. It runs once per workflow execution and passes
-the winning source's output through unchanged as its own output. Its recorded input names that
-source (`{ source: "node_id" }`). With no incoming path it fails with `race_no_arrival`.
+disabled and inactive trigger paths do not count. It runs once per workflow execution and passes the
+winning source's output through unchanged as its own output. Its recorded input names that source
+(`{ source: "node_id" }`). With no incoming path it fails with `race_no_arrival`.
 
-The common tail starts without waiting for the remaining inputs. Later arrivals cannot run Race
-or that tail again. Other paths continue under the workflow's existing scheduling, cancellation
-and error policies; Race does not cancel them or suppress their failures. It does not deduplicate
+The common tail starts without waiting for the remaining inputs. Later arrivals cannot run Race or
+that tail again. Other paths continue under the workflow's existing scheduling, cancellation and
+error policies; Race does not cancel them or suppress their failures. It does not deduplicate
 separate workflow runs. An ordinary join still waits for all its incoming paths to settle.
 
 The engine claims and checkpoints the winning source before completing Race, so resuming an
@@ -1174,30 +1209,32 @@ interrupted run preserves it. A completed Race is reused on resume. Explicit rep
 usual rule: replaying an ancestor reruns its descendants. In a For each body, the claim belongs to
 one iteration and resets for the next; the winning tail runs before the remaining body paths.
 
-Race uses the shared control-node canvas card, a multiple-input handle and one output handle.
-It appears under Controls. Its editor explains the behavior; a standalone action Test is not
-offered because arrival selection requires the workflow graph. The host validates the action via
-the normal internal invocation seam, while the engine owns arrival selection and forwarding.
+Race uses the shared control-node canvas card, a multiple-input handle and one output handle. It
+appears under Controls. Its editor explains the behavior; a standalone action Test is not offered
+because arrival selection requires the workflow graph. The host validates the action via the normal
+internal invocation seam, while the engine owns arrival selection and forwarding.
 
 ## Amendment — 2026-11-01: `run` and `state` in `@w6w/script`
 
-> **Additive.** Refines the [2026-10-31 amendment](#amendment--2026-10-31-vars-consts-and-state-in-w6wscript)
-> for the run state tree of the [Workflow RFC amendment of this date](./workflow.md#amendment--2026-11-01-the-run-state-tree-workflowinitialstate-nodestate).
+> **Additive.** Refines the
+> [2026-10-31 amendment](#amendment--2026-10-31-vars-consts-and-state-in-w6wscript) for the run
+> state tree of the
+> [Workflow RFC amendment of this date](./workflow.md#amendment--2026-11-01-the-run-state-tree-workflowinitialstate-nodestate).
 > The name `state` there held `{ nodes, trigger, foreach? }`; that object keeps its contents under a
-> new name, and `state` now holds the tree. No sentence of that amendment is edited. Where this section
-> and it disagree, this one governs, namely its `state` row and its empty-Input sentence.
+> new name, and `state` now holds the tree. No sentence of that amendment is edited. Where this
+> section and it disagree, this one governs, namely its `state` row and its empty-Input sentence.
 
 Step code in every language reads these names, besides `input` and `digest`:
 
-| Name | Holds | Same value as |
-|---|---|---|
-| `run` | `{ nodes, trigger, foreach? }`: upstream step records, the trigger, a For each iteration (the object `state` held before) | `{{ nodes.<id>.output }}`, `{{ trigger.event }}`, `{{ foreach.item }}` |
-| `state` | the run state tree | `{{ state.<path> }}` |
-| `vars` | the same tree view as `state` | `{{ var.<name> }}` |
+| Name    | Holds                                                                                                                     | Same value as                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `run`   | `{ nodes, trigger, foreach? }`: upstream step records, the trigger, a For each iteration (the object `state` held before) | `{{ nodes.<id>.output }}`, `{{ trigger.event }}`, `{{ foreach.item }}` |
+| `state` | the run state tree                                                                                                        | `{{ state.<path> }}`                                                   |
+| `vars`  | the same tree view as `state`                                                                                             | `{{ var.<name> }}`                                                     |
 
 - **For each nests.** A For each may sit in another For each's body. `foreach.item` and
-  `foreach.index` always name the INNERMOST loop; `foreach.loops.<foreachStepId>.item` and
-  `.index` name every enclosing loop's current item and index, the innermost included (so
+  `foreach.index` always name the INNERMOST loop; `foreach.loops.<foreachStepId>.item` and `.index`
+  name every enclosing loop's current item and index, the innermost included (so
   `{{ foreach.loops.outer.item }}` reads the outer item from the inner body). A single loop's body
   gains the `loops` key additively; no other root is added. A body step's recorded inputs are its
   resolved params, so a step that does not read `foreach.loops` records exactly what it did before.
@@ -1206,39 +1243,39 @@ Step code in every language reads these names, besides `input` and `digest`:
   the step reads it (its ancestors' writes folded over the seed), taken when the step starts and
   frozen for JavaScript and TypeScript. Writing to them changes nothing outside the step; a step
   writes to the tree only through its own `Node.state`.
-- **A deprecated read alias for one release.** `state.nodes`, `state.trigger` and `state.foreach` read
-  `run.nodes`, `run.trigger` and `run.foreach`, **only where the tree has no own key of that name**
-  (the tree wins). The alias is deprecated: new code reads `run.*`, and editors do not offer the alias.
-  A static write to a top-level `nodes`, `trigger` or `foreach` key draws a plan-time warning because
-  of it.
+- **A deprecated read alias for one release.** `state.nodes`, `state.trigger` and `state.foreach`
+  read `run.nodes`, `run.trigger` and `run.foreach`, **only where the tree has no own key of that
+  name** (the tree wins). The alias is deprecated: new code reads `run.*`, and editors do not offer
+  the alias. A static write to a top-level `nodes`, `trigger` or `foreach` key draws a plan-time
+  warning because of it.
 - **An empty Input means `input` is `run`.** When a `run` step's Input binding is empty, the code's
-  `input` is the same `run` snapshot, so a script with no binding still reads the upstream records and
-  the trigger. This supersedes the 2026-10-31 amendment's sentence "An empty Input means `input` is
-  `state`", which the earlier text keeps for the object it then called `state`. A non-empty binding is
-  unchanged.
+  `input` is the same `run` snapshot, so a script with no binding still reads the upstream records
+  and the trigger. This supersedes the 2026-10-31 amendment's sentence "An empty Input means `input`
+  is `state`", which the earlier text keeps for the object it then called `state`. A non-empty
+  binding is unchanged.
 - **Sealed envelopes.** A sealed secret envelope anywhere in `run` refuses the step with
-  `sealed_secret_in_state` (phase `resolution`, not retried) before the code runs. The tree holds none
-  (the engine writes `__stored__` in its place), but a tree a host seeded from elsewhere might: in
-  the tree exposed as `vars`/`state`, sealed keys are **dropped**, not refused. That preserves the
-  2026-10-31 conformance line that a step run with a var whose value is a sealed envelope sees no
-  such key.
+  `sealed_secret_in_state` (phase `resolution`, not retried) before the code runs. The tree holds
+  none (the engine writes `__stored__` in its place), but a tree a host seeded from elsewhere might:
+  in the tree exposed as `vars`/`state`, sealed keys are **dropped**, not refused. That preserves
+  the 2026-10-31 conformance line that a step run with a var whose value is a sealed envelope sees
+  no such key.
 
 ### Conformance (additive)
 
-A host that implements `@w6w/script`·`run` MUST give step code `run`, `state` and `vars` as above, in
-every language it offers, as empty objects where no scope exists. Testably: a step whose code is
+A host that implements `@w6w/script`·`run` MUST give step code `run`, `state` and `vars` as above,
+in every language it offers, as empty objects where no scope exists. Testably: a step whose code is
 `return run.nodes.a.output;` returns step `a`'s output; a step with an empty Input and the code
 `return input.trigger;` returns the trigger; `return state.nodes` returns `run.nodes` when the tree
 has no `nodes` key and the tree's own value when it has one; a step run with a var whose value is a
-sealed envelope sees no such key in `vars` or `state`, while a sealed envelope inside `run` fails the
-step with `sealed_secret_in_state`.
+sealed envelope sees no such key in `vars` or `state`, while a sealed envelope inside `run` fails
+the step with `sealed_secret_in_state`.
 
 ## Amendment — 2026-11-02: Data / Update object
 
-`@w6w/data` action `update` accepts `object` (required JSON object) and `vars` (an object of
-changes or the same typed key/value rows as Data / Set). It returns a copy of the starting object
-with the specified fields added or replaced; the original object is unchanged. Row values are
-resolved before execution, as with Set.
+`@w6w/data` action `update` accepts `object` (required JSON object) and `vars` (an object of changes
+or the same typed key/value rows as Data / Set). It returns a copy of the starting object with the
+specified fields added or replaced; the original object is unchanged. Row values are resolved before
+execution, as with Set.
 
 Field names may be dot paths, such as `address.city`. Missing or null intermediate objects are
 created. Traversing a scalar or array, an empty path segment, or `__proto__`, `prototype` or
@@ -1253,6 +1290,7 @@ write to the state root; the existing **Write to state** setting can store it at
 > This section is **additive** to the node kinds, routing, and reserved-pseudo-app tables above; it
 > introduces no breaking change and edits none of the following, which **stand unedited**,
 > superseded in reading by this amendment — identified by link and location rather than reproduced:
+>
 > - the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table, which this amendment
 >   extends with two more ids;
 > - the [Node kinds](#node-kinds) table's `internal` row, whose examples this amendment extends;
@@ -1274,10 +1312,10 @@ registered app id may begin with `@w6w/`, so neither can collide with a catalog 
 Both slot into the existing tables as an **internal** kind that routes through the one invoke seam —
 there is no parallel code path:
 
-| Kind       | `uses.app`    | Executed by                 | Examples                              |
-| ---------- | ------------- | --------------------------- | ------------------------------------- |
-| `internal` | `@w6w/csv`    | the **host's internal API** | build a table from JSON · parse CSV   |
-| `internal` | `@w6w/files`  | the **host's internal API** | save a file into the project          |
+| Kind       | `uses.app`   | Executed by                 | Examples                            |
+| ---------- | ------------ | --------------------------- | ----------------------------------- |
+| `internal` | `@w6w/csv`   | the **host's internal API** | build a table from JSON · parse CSV |
+| `internal` | `@w6w/files` | the **host's internal API** | save a file into the project        |
 
 Routing is unchanged: `isInternalApp("@w6w/csv")` and `isInternalApp("@w6w/files")` are `true` (the
 reserved `@w6w/` prefix), so the invoke seam dispatches each to the **host's internal node
@@ -1291,50 +1329,50 @@ cell is a string, a number, a boolean or `null`.
 `@w6w/csv` — a pure computation: no connection, no I/O except reading a `file` input and creating a
 `file` output through the run's file port.
 
-| action        | type    | params                                                                                            | output                          |
-| ------------- | ------- | ------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `from-json`   | perform | `items`* (json list of objects), `csv` (table to append to), `columns` (json list)                | a table                         |
-| `create`      | perform | `columns` (json list), `rows` (json list of objects)                                              | a table                         |
-| `add-rows`    | perform | `csv`* (table), `rows`* (json list of objects)                                                    | a table                         |
-| `remove-rows` | perform | `csv`* (table), exactly one of `indexes` (json list of integers) or `where` (json object)         | a table                         |
-| `to-text`     | perform | `csv`* (table), `delimiter` (one of `,` `;` `\|` or tab), `header`, `bom`, `escapeFormulas`, `file`, `filename` | `{ text, file? }`      |
-| `parse`       | perform | exactly one of `text` or `file`, `delimiter`, `header`, `inferTypes`                              | a table                         |
+| action        | type    | params                                                                                                          | output            |
+| ------------- | ------- | --------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `from-json`   | perform | `items`* (json list of objects), `csv` (table to append to), `columns` (json list)                              | a table           |
+| `create`      | perform | `columns` (json list), `rows` (json list of objects)                                                            | a table           |
+| `add-rows`    | perform | `csv`* (table), `rows`* (json list of objects)                                                                  | a table           |
+| `remove-rows` | perform | `csv`* (table), exactly one of `indexes` (json list of integers) or `where` (json object)                       | a table           |
+| `to-text`     | perform | `csv`* (table), `delimiter` (one of `,` `;` `\|` or tab), `header`, `bom`, `escapeFormulas`, `file`, `filename` | `{ text, file? }` |
+| `parse`       | perform | exactly one of `text` or `file`, `delimiter`, `header`, `inferTypes`                                            | a table           |
 
 `@w6w/files` — one action.
 
-| action | type    | params                                                                                                  | output                                                          |
-| ------ | ------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `save` | perform | `path`*, exactly one of `text`, `csv` (a table) or `file` (a run file), `contentType`                    | `{ fileId, versionId, path, size, sha256, contentType }`        |
+| action | type    | params                                                                                | output                                                   |
+| ------ | ------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `save` | perform | `path`*, exactly one of `text`, `csv` (a table) or `file` (a run file), `contentType` | `{ fileId, versionId, path, size, sha256, contentType }` |
 
-A `*` marks a required param. `to-text` quotes a string that would otherwise read back as a number, a
-boolean or an empty cell, so `parse` of `to-text` returns the same table. A table is capped at 50,000
-rows, 100 columns and 5 MiB of CSV text; over a cap the step fails with `csv_too_large`. `save` writes
-`csv` with the default `,` delimiter and a header row, and writes cells exactly (no formula
-escaping). `fileId` is the asset id, stable across versions; saving to an existing path (compared
-case-folded and NFC-normalised) adds a new version to the same `fileId`. Node errors of `@w6w/csv`
-carry the codes `csv_too_large`, `csv_invalid` and `csv_file_unavailable` with phase `resolution`.
-Node errors of `@w6w/files` carry one of the fixed messages `quota exceeded`, `storage unavailable`,
-`path invalid`, `content too large`, `content invalid`, `file not found or expired`, or
-`exactly one of text, csv or file is required`; they never carry a storage error's own text, and
-`storage unavailable` alone is retryable.
+A `*` marks a required param. `to-text` quotes a string that would otherwise read back as a number,
+a boolean or an empty cell, so `parse` of `to-text` returns the same table. A table is capped at
+50,000 rows, 100 columns and 5 MiB of CSV text; over a cap the step fails with `csv_too_large`.
+`save` writes `csv` with the default `,` delimiter and a header row, and writes cells exactly (no
+formula escaping). `fileId` is the asset id, stable across versions; saving to an existing path
+(compared case-folded and NFC-normalised) adds a new version to the same `fileId`. Node errors of
+`@w6w/csv` carry the codes `csv_too_large`, `csv_invalid` and `csv_file_unavailable` with phase
+`resolution`. Node errors of `@w6w/files` carry one of the fixed messages `quota exceeded`,
+`storage unavailable`, `path invalid`, `content too large`, `content invalid`,
+`file not found or expired`, or `exactly one of text, csv or file is required`; they never carry a
+storage error's own text, and `storage unavailable` alone is retryable.
 
 ### Scope
 
 `@w6w/csv` has no scope: its table is a value in the run.
 
-`@w6w/files` writes to the run's own **account and project**, bound by the host. Ignored if present in
-`with`: `scope`, `account`, `project`, `tenant`, `subject`, `assetId`, `visibility`, `purpose`,
+`@w6w/files` writes to the run's own **account and project**, bound by the host. Ignored if present
+in `with`: `scope`, `account`, `project`, `tenant`, `subject`, `assetId`, `visibility`, `purpose`,
 `idempotencyKey`. A host MUST NOT fall back to a default project when the run's project is
-unavailable, and MUST refuse the step as `storage unavailable` when it has no storage to write to.
-A saved file is visible to the whole project, and any run in the project may add a version to it.
+unavailable, and MUST refuse the step as `storage unavailable` when it has no storage to write to. A
+saved file is visible to the whole project, and any run in the project may add a version to it.
 
 ### Echo classification
 
 Both nodes **copy their parameters into data a run can read back**: `@w6w/csv` outputs the table it
 was given or built, and `@w6w/files` persists its content where every project member can download
 it. Each is therefore a **secret-echo** app: listed in the engine's `SECRET_ECHO_APPS`
-([Engine RFC](./engine.md)) and **absent** from the host's `NON_ECHO_INTERNAL_APPS`. A step whose raw
-`with` reads a vault secret is refused before invoke (code `param_invalid`, phase `resolution`),
+([Engine RFC](./engine.md)) and **absent** from the host's `NON_ECHO_INTERNAL_APPS`. A step whose
+raw `with` reads a vault secret is refused before invoke (code `param_invalid`, phase `resolution`),
 exactly as for `@w6w/store`.
 
 ### Spoke rule
@@ -1353,15 +1391,16 @@ file port, which a spoke supplies.
 
 A host that implements `@w6w/csv` and `@w6w/files` MUST:
 
-- Classify a node whose `uses.app` is `@w6w/csv` or `@w6w/files` as an **internal** kind and route it
-  through the one invoke seam to the host's internal node processor, with no other execution path.
+- Classify a node whose `uses.app` is `@w6w/csv` or `@w6w/files` as an **internal** kind and route
+  it through the one invoke seam to the host's internal node processor, with no other execution
+  path.
 - Support exactly the six `@w6w/csv` actions `from-json`, `create`, `add-rows`, `remove-rows`,
   `to-text`, `parse` and the one `@w6w/files` action `save`, and **reject any other** action under
   either id.
 - Bind `@w6w/files` to the run's own account and project, ignoring the params listed under Scope.
-- Classify both ids as **secret-echo** (`SECRET_ECHO_APPS`, absent from `NON_ECHO_INTERNAL_APPS`) and
-  `@w6w/files` as **host-only** (`HOST_INTERNAL_APPS`), failing its step on a spoke and refusing to
-  ship a workflow containing it to a spoke (`files_step`).
+- Classify both ids as **secret-echo** (`SECRET_ECHO_APPS`, absent from `NON_ECHO_INTERNAL_APPS`)
+  and `@w6w/files` as **host-only** (`HOST_INTERNAL_APPS`), failing its step on a spoke and refusing
+  to ship a workflow containing it to a spoke (`files_step`).
 
 ## Amendment — 2026-11-21: the `@w6w/form` trigger
 
@@ -1497,6 +1536,7 @@ A host that implements `@w6w/form` MUST:
 > This section is **additive** to the node kinds, routing, and reserved-pseudo-app tables above; it
 > introduces no breaking change for an existing workflow. It edits none of the following, which
 > **stand unedited**, superseded in reading by this amendment:
+>
 > - the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table, which this amendment
 >   extends with three more ids;
 > - the `@w6w/store` conformance bullet "Support exactly the seven actions …" in the
@@ -1512,11 +1552,11 @@ All three are **pure** computations: no connection, no I/O, no scope. They route
 invoke seam to the host's internal node processor (`isInternalApp` is `true` for the reserved
 prefix) and stay **spoke-eligible**.
 
-| Id              | Actions                                                                               | Class           |
-| --------------- | ------------------------------------------------------------------------------------- | --------------- |
-| `@w6w/datetime` | `now` `format` `parse` `add` `subtract` `difference` `extract` `round` `convert`      | **secret-echo** |
-| `@w6w/crypto`   | `hash` `hmac` `verify-hmac` `uuid` `random`                                           | **non-echo**    |
-| `@w6w/list`     | `filter` `sort` `limit` `pluck` `unique` `chunk` `join` `summarize`                   | **secret-echo** |
+| Id              | Actions                                                                          | Class           |
+| --------------- | -------------------------------------------------------------------------------- | --------------- |
+| `@w6w/datetime` | `now` `format` `parse` `add` `subtract` `difference` `extract` `round` `convert` | **secret-echo** |
+| `@w6w/crypto`   | `hash` `hmac` `verify-hmac` `uuid` `random`                                      | **non-echo**    |
+| `@w6w/list`     | `filter` `sort` `limit` `pluck` `unique` `chunk` `join` `summarize`              | **secret-echo** |
 
 `@w6w/datetime` reads an ISO 8601 string or an epoch (`|n| < 1e11` is seconds, otherwise
 milliseconds) and an IANA `timezone` (default `UTC`). An action that yields a moment outputs
@@ -1525,8 +1565,8 @@ milliseconds) and an IANA `timezone` (default `UTC`). An action that yields a mo
 (calendar-aware for years, quarters and months; elapsed time below).
 
 `@w6w/crypto` outputs only digests, flags and freshly generated values — never a param, nor anything
-derived from `key` — and its error messages are fixed strings. That is what makes it **non-echo**: an
-`hmac`/`verify-hmac` `key` may read a vault secret. `verify-hmac` compares in constant time.
+derived from `key` — and its error messages are fixed strings. That is what makes it **non-echo**:
+an `hmac`/`verify-hmac` `key` may read a vault secret. `verify-hmac` compares in constant time.
 
 `@w6w/list` takes the array to operate on as a param (`items`; `left` and `right` for `join`) and
 outputs an object (`{ items }`, `{ values }`, `{ chunks, count }` or `{ groups }`). A field is a dot
@@ -1566,9 +1606,9 @@ pagination.
 
 ### `@w6w/store` — `update`
 
-| action   | type    | params                                                   | output                               |
-| -------- | ------- | -------------------------------------------------------- | ------------------------------------ |
-| `update` | perform | `store`*, `key`*, `fields`* (json object), `ifVersion`   | `{ key, value, version, expiresAt }` |
+| action   | type    | params                                                  | output                               |
+| -------- | ------- | ------------------------------------------------------- | ------------------------------------ |
+| `update` | perform | `store` _, `key`_, `fields`* (json object), `ifVersion` | `{ key, value, version, expiresAt }` |
 
 `update` reads the entry, shallow-merges `fields` into its object value and writes it under
 `ifVersion` (the caller's, else the version it read), so a concurrent write fails `version_conflict`
@@ -1580,28 +1620,31 @@ time to live.
 
 A host that implements these nodes MUST classify `@w6w/datetime`, `@w6w/crypto` and `@w6w/list` as
 host-internal (`HOST_INTERNAL_APPS`): `@w6w/datetime` and `@w6w/list` in `SECRET_ECHO_APPS`,
-`@w6w/crypto` in `NON_ECHO_INTERNAL_APPS`; and refuse a vault secret at a `SECRET_ECHO_PARAMS` key at
-every place it refuses one on a `SECRET_ECHO_APPS` node.
+`@w6w/crypto` in `NON_ECHO_INTERNAL_APPS`; and refuse a vault secret at a `SECRET_ECHO_PARAMS` key
+at every place it refuses one on a `SECRET_ECHO_APPS` node.
 
 ## Amendment — 2026-11-25: conditional loops in `@w6w/control`
 
-> **Additive.** Companion to [Engine RFC — Amendment — 2026-11-25: conditional loops](./engine.md#amendment--2026-11-25-conditional-loops--w6wcontrol--while-and-paginate).
+> **Additive.** Companion to
+> [Engine RFC — Amendment — 2026-11-25: conditional loops](./engine.md#amendment--2026-11-25-conditional-loops--w6wcontrol--while-and-paginate).
 > It edits none of the following, which **stand unedited**, superseded in reading by this amendment:
 >
-> - the `control` row of the [Node kinds](#node-kinds) table (`if` · `foreach` · `parallel` · `wait`)
->   and the `@w6w/control` row of the [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps)
->   table (`if`, `foreach`, `parallel`, `wait`) — `@w6w/control` also has `while`, `while-end`,
->   `paginate` and `paginate-end` (as it already has `aggregate` and `merge`);
-> - the `run` row of the [2026-11-01 `@w6w/script` amendment](#amendment--2026-11-01-run-and-state-in-w6wscript)
+> - the `control` row of the [Node kinds](#node-kinds) table (`if` · `foreach` · `parallel` ·
+>   `wait`) and the `@w6w/control` row of the
+>   [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table (`if`, `foreach`,
+>   `parallel`, `wait`) — `@w6w/control` also has `while`, `while-end`, `paginate` and
+>   `paginate-end` (as it already has `aggregate` and `merge`);
+> - the `run` row of the
+>   [2026-11-01 `@w6w/script` amendment](#amendment--2026-11-01-run-and-state-in-w6wscript)
 >   (`{ nodes, trigger, foreach? }`) — it reads `{ nodes, trigger, foreach?, loop? }`, `run.loop`
 >   holding the same value as `{{ loop }}` inside a While or Paginate body.
 
-| Action         | Title     | Input (`with`)                                              | Output (decision)                            |
-| -------------- | --------- | ----------------------------------------------------------- | -------------------------------------------- |
-| `while`        | Repeat    | `maxIterations`, `onMax`, `body`                            | `{ iterations, reachedMax, last }`           |
-| `while-end`    | Repeat?   | `continue`                                                  | `{ continue }`                               |
-| `paginate`     | Paginate  | `start`, `increment`, `maxIterations`, `onMax`, `body`      | `{ pages, reachedMax, items, continuation, meta }` |
-| `paginate-end` | Next page | `hasMore`, `continuation`, `meta`, `items`                  | `{ hasMore, continuation, meta, items }`     |
+| Action         | Title     | Input (`with`)                                         | Output (decision)                                  |
+| -------------- | --------- | ------------------------------------------------------ | -------------------------------------------------- |
+| `while`        | Repeat    | `maxIterations`, `onMax`, `body`                       | `{ iterations, reachedMax, last }`                 |
+| `while-end`    | Repeat?   | `continue`                                             | `{ continue }`                                     |
+| `paginate`     | Paginate  | `start`, `increment`, `maxIterations`, `onMax`, `body` | `{ pages, reachedMax, items, continuation, meta }` |
+| `paginate-end` | Next page | `hasMore`, `continuation`, `meta`, `items`             | `{ hasMore, continuation, meta, items }`           |
 
 Like every control, each routes through the one invoke seam: the host computes the decision
 (`controlDecision`) and the engine keeps the traversal (running the body, feeding the closer's
@@ -1701,3 +1744,42 @@ A host that implements these actions MUST:
   path.
 - Classify `@w6w/document` as secret-echo (`SECRET_ECHO_APPS`, absent from
   `NON_ECHO_INTERNAL_APPS`).
+
+## Amendment — 2026-12-04: a `@w6w/form` reached mid-run waits for its answer
+
+> Additive to the [2026-11-21 `@w6w/form` amendment](#amendment--2026-11-21-the-w6wform-trigger),
+> which stands unedited for a form that STARTS a run. The engine side is the
+> [`awaitEvent` amendment in `engine.md`](./engine.md#amendment--2026-12-04-a-trigger-node-reached-mid-run--contextawaitevent).
+
+A `@w6w/form` wired after other steps ("which of these events?") is a question the run asks
+half-way. Before this amendment it ran as a pass-through, so the steps after it read an empty
+answer. A host that stores runs now **parks the run at the form** until someone answers:
+
+1. **The run pauses.** At the form node the host opens a private link for this (run, step) and
+   answers `awaitEvent` with `suspend`. The run is `queued` and nothing after the form runs.
+2. **The form is the one the run resolved.** Its `{{ }}` already read the run's own data, so
+   `optionsFrom` / `suggestionsFrom` choices come from the earlier steps' outputs. The host stores
+   that resolved form, serves it at the link, and validates the answer against it. An answer is
+   checked against exactly what this run offered.
+3. **Answering continues the run.** A valid submission is stored once (a second one is refused), and
+   the run resumes. The form node's output is the answer, in the same shape as a form trigger's
+   event: `{ data, submittedAt, mode: "production", formTitle, meta }`, where `meta` carries
+   `{ runId, stepId, userAgent?, referrer?, language? }`. Uploaded files are stored as files of the
+   waiting run.
+4. **The link closes with the run.** It refuses once answered, or when the run is no longer waiting
+   (canceled, failed).
+
+A host with no stored run (an ad-hoc run, a spoke, a single node's Test) keeps the pass-through. The
+Basic-auth and `responseMode` settings of the 2026-11-21 amendment apply to a form that starts a
+run. A mid-run form's link is its own secret, and its submitter sees the form's completion (message,
+redirect or HTML) once the answer is stored.
+
+### Conformance (additive)
+
+A host that implements this amendment MUST, for a stored run reaching a non-entry `@w6w/form` node:
+
+- park the run without running any step after the form, and expose the form's link to whoever can
+  read the run;
+- serve and validate the form as the run resolved it, and refuse an answer outside its options;
+- accept exactly one answer, then resume the run with that answer as the form node's output;
+- refuse the link once the run is no longer waiting.
