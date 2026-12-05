@@ -221,6 +221,7 @@ The engine writes a **checkpoint** through `WorkflowContext.state.checkpoint()` 
 | `output` | any | Action's return value. Present on `succeeded`. |
 | `error` | [StepError](#steperror) | Present on `failed`. |
 | `startedAt`, `finishedAt` | ISO-8601 | When the last attempt started / finished. |
+| `usage` | object | Optional. What the last attempt's sandbox used: `memoryBytes` (the isolate's peak heap plus external buffers) and `cpuMs` (the sandbox thread's CPU time), each present only when measured. Hosts report it for app actions and `@w6w/script` steps; steps that run in the host itself have none. Observability only — reported from inside the sandbox, so never a limit. |
 
 See [Amendment — 2026-10-12: step execution metadata (`steps.<id>.meta`)](#amendment--2026-10-12-step-execution-metadata-stepsidmeta), which adds an optional `meta` field to this record.
 

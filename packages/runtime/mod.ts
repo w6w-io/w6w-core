@@ -113,7 +113,7 @@ export {
 } from "./src/overrides.ts";
 export type { BodyOverride, OverrideKey, PathSegment } from "./src/overrides.ts";
 export { runHook } from "./src/sandbox/run-hook.ts";
-export type { RunHookOptions } from "./src/sandbox/run-hook.ts";
+export type { RunHookOptions, SandboxUsage } from "./src/sandbox/run-hook.ts";
 
 export {
   buildOnSocket,

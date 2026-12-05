@@ -38,6 +38,19 @@ const NO_NET_PERMS = {
  * the only way to exercise the `onSocket`-absent guard, since `runHook`'s
  * own derivation ties `enableSocket` to `onSocket`'s presence 1:1.
  */
+/**
+ * One sandboxed call's resource use, as its own Worker reported it: the isolate's peak
+ * heap + external (ArrayBuffer) bytes, and the Worker thread's CPU time (user + system). Both are
+ * this Worker's alone — not the process's, which every concurrent call shares. Observability
+ * only: the numbers come from inside the sandbox, so an app can under-report its own use (the
+ * memory cap's RSS backstop does not rely on them).
+ */
+export interface SandboxUsage {
+  memoryBytes: number;
+  /** Absent where the runtime cannot read a thread's CPU time. */
+  cpuMs?: number;
+}
+
 export interface WorkerRunOptions {
   /**
    * Read scope for an `entryPath` (dir) start. IGNORED for an `entryUrl` (exec) start,
@@ -48,6 +61,11 @@ export interface WorkerRunOptions {
   /** Per-Worker memory cap in MiB (see `memoryLimitMb`). Default: `W6W_APP_MEMORY_MB`, else 1024. */
   memoryLimitMb?: number;
   onLog?: (level: string, message: string, data?: unknown) => void;
+  /**
+   * What the call used, reported once when its Worker ends (result, error, timeout or memory
+   * kill) — omitted when the Worker never reported. See {@link SandboxUsage}.
+   */
+  onUsage?: (usage: SandboxUsage) => void;
   /**
    * Called before a Worker that failed to load its own modules (an OS error while importing,
    * before the host serviced anything) is started again. Default: a `console.warn`.
@@ -129,7 +147,10 @@ const PEER_SLACK_MB = 128;
 // allocation moves external 0 -> 200 MiB while the host RSS is shared).
 const WORKER_ENTRY_URL = "data:text/javascript;charset=utf-8," + encodeURIComponent(
   `const mu=Deno.memoryUsage.bind(Deno);const post=self.postMessage.bind(self);` +
-    `setInterval(()=>{const m=mu();post({type:"mem",mb:(m.heapTotal+m.external)/1048576})},${20});` +
+    `const pr=globalThis.process;` +
+    `const tc=typeof pr?.threadCpuUsage==="function"?pr.threadCpuUsage.bind(pr):null;` +
+    `setInterval(()=>{const m=mu();const c=tc?tc():null;` +
+    `post({type:"mem",mb:(m.heapTotal+m.external)/1048576,...(c?{cpuUs:c.user+c.system}:{})})},${20});` +
     `import ${JSON.stringify(import.meta.resolve("./worker.ts"))};`,
 );
 let liveWorkers = 0;
@@ -231,6 +252,20 @@ function runWorkerOnce<T>(
   const capMb = memoryLimitMb(opts.memoryLimitMb);
   const baseRss = Deno.memoryUsage().rss;
   let reportedMb = 0;
+  // `onUsage`'s figures: the highest memory report, the latest CPU one (it only grows).
+  let peakMb = -1;
+  let cpuUs: number | undefined;
+  let usageReported = false;
+  const reportUsage = () => {
+    if (usageReported || peakMb < 0 || !opts.onUsage) return;
+    usageReported = true;
+    try {
+      opts.onUsage({
+        memoryBytes: Math.round(peakMb * 1048576),
+        ...(cpuUs !== undefined ? { cpuMs: Math.round(cpuUs) / 1000 } : {}),
+      });
+    } catch { /* an observer's failure is not the call's */ }
+  };
   liveWorkers++;
   let peakPeers = liveWorkers - 1;
   let worker: Worker;
@@ -249,6 +284,7 @@ function runWorkerOnce<T>(
     const timer = setTimeout(() => {
       clearInterval(watchdog);
       worker.terminate();
+      reportUsage();
       reject(new W6WError("hook_timeout", "execute", `Worker timed out after ${timeoutMs}ms.`));
     }, timeoutMs);
 
@@ -261,6 +297,7 @@ function runWorkerOnce<T>(
         clearInterval(watchdog);
         clearTimeout(timer);
         worker.terminate();
+        reportUsage();
         reject(
           new W6WError(
             "memory_limit_exceeded",
@@ -275,13 +312,20 @@ function runWorkerOnce<T>(
       clearTimeout(timer);
       clearInterval(watchdog);
       worker.terminate();
+      reportUsage();
       fn();
     };
 
     worker.onmessage = async (e: MessageEvent) => {
       if ((e.data as { type?: string })?.type === "mem") {
-        const mb = Number((e.data as { mb?: number }).mb);
-        if (Number.isFinite(mb)) reportedMb = mb;
+        const report = e.data as { mb?: number; cpuUs?: number };
+        const mb = Number(report.mb);
+        if (Number.isFinite(mb)) {
+          reportedMb = mb;
+          if (mb >= 0 && mb > peakMb) peakMb = mb;
+        }
+        const cpu = Number(report.cpuUs);
+        if (report.cpuUs !== undefined && Number.isFinite(cpu) && cpu >= 0) cpuUs = cpu;
         return;
       }
       const msg = e.data as WorkerMessage;
