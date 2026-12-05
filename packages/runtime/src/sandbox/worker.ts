@@ -21,6 +21,32 @@ declare const self: {
 
 const post = (msg: WorkerMessage) => self.postMessage(msg);
 
+// Bound now, before any app module loads, so an app cannot swap them before the final sample.
+const memoryUsage = Deno.memoryUsage.bind(Deno);
+// Deno 2's `process` global (no `node:` import: in a workspace without node_modules that import
+// fails the Worker). `threadCpuUsage` is this Worker thread's own CPU time.
+const nodeProcess = (globalThis as {
+  process?: { threadCpuUsage?: () => { user: number; system: number } };
+}).process;
+const threadCpu = typeof nodeProcess?.threadCpuUsage === "function"
+  ? nodeProcess.threadCpuUsage.bind(nodeProcess)
+  : null;
+
+/**
+ * One last usage sample, posted right before the result or error: the reporter in
+ * `run-hook.ts`'s entry samples every 20 ms, so a call shorter than that would otherwise report
+ * nothing. Same message shape as the reporter's.
+ */
+function postUsage(): void {
+  const m = memoryUsage();
+  const c = threadCpu?.();
+  (self.postMessage as (msg: unknown) => void)({
+    type: "mem",
+    mb: (m.heapTotal + m.external) / 1048576,
+    ...(c ? { cpuUs: c.user + c.system } : {}),
+  });
+}
+
 /**
  * One correlation-id space, shared by `ctx.fetch`, `ctx.socket` and `ctx.file`
  * (the note in this node's contract: "`ctx.file` reuses it"). The proxies'
@@ -300,6 +326,7 @@ async function handleCall(msg: Extract<HostMessage, { op: "call" }>) {
     file: proxyFile(msg.enableFile),
   };
   const value = await fn(await parseInput(app, msg.selector, msg.input), ctx);
+  postUsage();
   post({ type: "result", value });
 }
 
@@ -318,6 +345,7 @@ async function run(msg: Extract<HostMessage, { type: "start" }>) {
     // own failure code apart by it) — only in the well-formed code shape, never as free text.
     const code = hookErrorCode(error?.code);
     const reason = hookErrorCode(error?.reason);
+    postUsage();
     post({
       type: "error",
       error: {

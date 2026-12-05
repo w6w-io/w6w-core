@@ -29,7 +29,7 @@ import { hookSource } from "./loader.ts";
 import type { LoadedApp, LoadedAuth } from "./loader.ts";
 import { applyOverrides, dedupeSignedHeaders, selectsRequest } from "./overrides.ts";
 import { resolveParams } from "./resolve.ts";
-import { runHook } from "./sandbox/run-hook.ts";
+import { runHook, type SandboxUsage } from "./sandbox/run-hook.ts";
 import type { WireResponse } from "./sandbox/protocol.ts";
 import { egressFailure, type EgressInfo, egressInfo } from "./egress.ts";
 import { assertPublicDestination, pinnedFetch } from "./private-egress.ts";
@@ -54,6 +54,11 @@ export interface InvokeOptions {
   connection?: Connection;
   timeoutMs?: number;
   onLog?: (level: string, message: string, data?: unknown) => void;
+  /**
+   * The action's `execute` Worker's resource use (`SandboxUsage`), reported once it ends — also
+   * when it fails. Auth hooks run in Workers of their own and are not counted.
+   */
+  onUsage?: (usage: SandboxUsage) => void;
   /**
    * Observability hook: called once per outbound request the action/trigger
    * makes — including requests that failed before a response (`status: 0` and
@@ -1098,6 +1103,7 @@ export async function invoke(
       invocation: invocation.context,
       timeoutMs,
       onLog: opts.onLog,
+      ...(opts.onUsage ? { onUsage: opts.onUsage } : {}),
       onFetch,
       onSocket: socket?.onSocket,
       onFileRead: opts.onFileRead,
