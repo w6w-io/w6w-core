@@ -1783,3 +1783,87 @@ A host that implements this amendment MUST, for a stored run reaching a non-entr
 - serve and validate the form as the run resolved it, and refuse an answer outside its options;
 - accept exactly one answer, then resume the run with that answer as the form node's output;
 - refuse the link once the run is no longer waiting.
+
+## Amendment — 2026-12-06: the `@w6w/graphql` host node (F-2)
+
+> This section is **additive**. It extends the
+> [Reserved internal pseudo-apps](#reserved-internal-pseudo-apps) table with one more id and the
+> secret-echo list of the
+> [2026-10-30 `@w6w/store` amendment](#amendment--2026-10-30-the-w6wstore-host-node-f-2) with one
+> more app; it edits nothing above. It has no companion amendment in
+> [`invocation.md`](./invocation.md): the host performs the work.
+
+`@w6w/graphql` is an **internal host node** that **reads** the run's own data stores (the stores of
+`@w6w/store`) with a GraphQL query, introspection built in. It is a host node like `@w6w/store`, not
+a sandboxed app, and it routes through the one invoke seam (`isInternalApp` is `true`; the engine
+reserves the id `GRAPHQL_APP` and nothing more).
+
+### Actions
+
+No param names a scope. Ignored if present: `scope`, `account`, `project`, `tenant`, `subject`,
+`input`. A `*` marks a required param.
+
+| action       | type | params                                                                                         | output                      |
+| ------------ | ---- | ---------------------------------------------------------------------------------------------- | --------------------------- |
+| `query`      | read | `query`* (a GraphQL document), `variables` (json object, or JSON text of one), `operationName` | `{ data, warnings? }`       |
+| `introspect` | read | `store` (a store name; omit for every store)                                                   | `{ sdl, stores, warnings }` |
+
+### The schema
+
+The host builds ONE schema per call from the stores of the run's account and project:
+
+- **One root field per store**, named after the store with `-` replaced by `_`, returning a page:
+  `<field>(key, keyPrefix, where, orderBy, first = 50, after): <field>_Page!` with
+  `<field>_Page { items, nextCursor, totalCount }`. An item carries the entry metadata (`key`,
+  `version`, `sizeBytes`, `createdAt`, `updatedAt`, `expiresAt`) and `value`.
+- A **table** store's item also has `row: <field>_Row!`, one nullable field per column, typed by the
+  column type (`string` → `String`, `number` → `Float`, `integer` → `SafeInt`, `boolean` →
+  `Boolean`, `date` → `Date`, `datetime` → `DateTime`). Its `where: <field>_Where` has one filter
+  input per column plus `_and`, `_or`, `_not`; its `orderBy` takes up to three
+  `{ column, direction }` terms, empty cells sorting last, then by key.
+- A **kv** store's `value` has its value type; a **doc** store's is `JSON`. Neither has `where` or
+  `orderBy`.
+- `_stores(kind)` and `_store(name)` return every store with its kind, size, key column, columns,
+  each column's GraphQL type, the filter operators it accepts, whether it can be sorted on, and why
+  anything is not exposed. Standard `__schema` / `__type` introspection works over the same schema.
+- A store whose field would collide with another store's, with `_stores` / `_store`, or start with
+  `__` is **left out** of the schema and reported in `warnings` — never a failure of the query.
+- There is **no `Mutation` type**: a mutation fails validation.
+
+Filter operators per column type:
+
+| Type                                    | Operators                                                                   |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `string`                                | `eq` `ne` `in` `nin` `gt` `gte` `lt` `lte` `startsWith` `contains` `isNull` |
+| `number`, `integer`, `date`, `datetime` | `eq` `ne` `in` `nin` `gt` `gte` `lt` `lte` `isNull`                         |
+| `boolean`                               | `eq` `ne` `isNull`                                                          |
+
+Logic is two-valued: a comparison on an empty cell is false, so `ne` and `nin` match an empty cell
+and `_not` inverts exactly. `startsWith` is case-sensitive, `contains` case-insensitive, and both
+treat `%` and `_` literally. `datetime` compares instants.
+
+### Bounds
+
+A host MUST bound one call before it reads data: the query's length (20 000 characters) and token
+count (5 000), its selection depth (15), introspection list nesting (3), store reads (10 — each page
+and each `totalCount` is one), and the rendered result (4 MiB). Exceeding a bound fails the step
+with `query_too_complex:` (or `invalid_query:` / `result_too_large:`).
+
+### Errors, echo and spokes
+
+- Any GraphQL error fails the step. A refusal (a parse or validation error, an unknown store, a bad
+  cursor, a bound) is a **non-retryable** node error whose message starts with its code; a backend
+  failure stays retryable.
+- **Secret-echo.** A GraphQL error quotes a variable's value back, and step errors and outputs are
+  stored with the run, so `@w6w/graphql` is in the engine's `SECRET_ECHO_APPS` and absent from
+  `NON_ECHO_INTERNAL_APPS`: a step whose raw `with` reads a vault secret is refused before invoke.
+- **Host-only.** A spoke holds no data stores: the id is in `HOST_INTERNAL_APPS`, a step executed on
+  a spoke fails, and a workflow containing one is not spoke-eligible (reason `store_step`, shared
+  with `@w6w/store`).
+
+### Conformance (additive)
+
+A host that implements `@w6w/graphql` MUST support exactly `query` and `introspect` and reject any
+other action under the id; build the schema only from the run's own account and project, ignoring
+any caller-supplied scope; expose no mutation; enforce the bounds above; and classify the id as
+secret-echo and host-only.
