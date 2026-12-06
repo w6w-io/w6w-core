@@ -47,6 +47,10 @@ jobs:
             exit 1
           fi
           echo "version=$PKG" >> "$GITHUB_OUTPUT"
+      - name: Pack the source artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/types-package"
+          npm pack --pack-destination "$RUNNER_TEMP/types-package"
       - name: Already on npm?
         id: exists
         run: |
@@ -60,4 +64,27 @@ jobs:
       - if: steps.exists.outputs.published != 'true'
         run: npm install --global npm@latest
       - if: steps.exists.outputs.published != 'true'
-        run: npm publish --provenance --access public
+        run: npm publish "$RUNNER_TEMP"/types-package/w6w-types-*.tgz --provenance --access public
+      - name: Verify the public registry serves the source artifact
+        run: |
+          set -euo pipefail
+          TGZ="$(find "$RUNNER_TEMP/types-package" -maxdepth 1 -name '*.tgz' -print -quit)"
+          VERSION="${{ steps.ver.outputs.version }}"
+          CHECK_DIR="$RUNNER_TEMP/types-registry-check"
+          mkdir -p "$CHECK_DIR"
+          for attempt in $(seq 1 60); do
+            if npm pack "@w6w/types@$VERSION" --ignore-scripts --prefer-online \
+              --fetch-retries=0 --fetch-timeout=15000 --pack-destination "$CHECK_DIR" >/dev/null 2>&1; then
+              DOWNLOADED="$(find "$CHECK_DIR" -maxdepth 1 -name '*.tgz' -print -quit)"
+              cmp -s "$TGZ" "$DOWNLOADED" || {
+                echo "::error::The public @w6w/types@$VERSION tarball differs from the source artifact."
+                exit 1
+              }
+              echo "Verified @w6w/types@$VERSION: public tarball matches the source artifact."
+              exit 0
+            fi
+            echo "Waiting for npm to serve @w6w/types@$VERSION ($attempt/60)."
+            sleep 10
+          done
+          echo "::error::npm accepted @w6w/types@$VERSION, but its tarball is still unavailable."
+          exit 1
