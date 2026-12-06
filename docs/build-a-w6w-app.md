@@ -57,8 +57,8 @@ refused); only the keys the app uses are present:
 ```json
 {
   "imports": {
-    "@w6w/types": "jsr:@w6w/types@0.2.0",
-    "@w6w/runtime/author": "jsr:@w6w/runtime@0.2.0/author",
+    "@w6w/types": "jsr:@w6w/types@0.2.1",
+    "@w6w/runtime/author": "jsr:@w6w/runtime@0.2.1/author",
     "@w6w/app-kit/poll": "jsr:@w6w/app-kit@0.1.0/poll",
     "@w6w/app-kit/webhook": "jsr:@w6w/app-kit@0.1.0/webhook"
   }
