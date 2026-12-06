@@ -96,7 +96,9 @@ code path for controls.
 | `@w6w/data`    | `set`                               | `{ vars: DataVar[] }` | `{ <key>: <typed value> }` | host                         |
 | `@w6w/trigger` | `manual`                            | `{}`                  | the start payload          | host (entry)                 |
 
-`DataVar = { key: string; type: "string"|"number"|"boolean"|"json"; value: unknown }`.
+`DataVar = { key: string; type: "string"|"number"|"boolean"|"array"|"json"; value: unknown }`. The
+`type` is an editor hint; the host passes `value` through unchanged (an `array` row's value is a
+JSON array).
 
 The `@w6w/` prefix is reserved: no registered app id may begin with it.
 
