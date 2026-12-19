@@ -2025,3 +2025,36 @@ A host that implements this root MUST:
 - Let a single-node Test supply it, as it may supply `foreach`: the Test's start state carries
   `loop` (and `loop.loops`) as data only, sanitised like `foreach`, and a sealed secret envelope
   substituted from it is refused (`sealed_secret_in_state`).
+
+## Amendment — 2026-12-18: run limits (`Workflow.maxExecutionMs`, `Workflow.parallelRuns`)
+
+> **Additive.** A workflow that sets neither field runs exactly as before. No earlier sentence is
+> edited. Both fields are host behaviour: the engine reads neither, and no plan or conformance rule
+> changes.
+
+A workflow may set two run-level limits.
+
+**`maxExecutionMs?: number`** — the most _active_ time one run may take, in milliseconds. A host
+clamps it to 1 000…86 400 000 (`clampMaxExecutionMs`); an absent, non-finite or non-positive value
+means no limit. Active time is the time a host spends driving the run: time parked on a durable Wait
+or a form wait is not counted, and a resumed run continues with what is left. Every run-level
+`retry` attempt shares the one budget. When it runs out, a host MUST:
+
+- abort the run's `WorkflowContext.signal`, so no further node starts, and cap the app step in
+  flight at the run's deadline (the step's own `timeoutMs` still applies when it is shorter);
+- record the run as `failed` with the run-level error `{ code: "run_timeout" }`, as its single
+  terminal transition, rather than the `canceled` an aborted signal otherwise produces;
+- not start another run-level `retry` attempt; `onError` and `reroute` apply as to any failure.
+
+A run whose last node completes after the budget ran out has nothing left to stop, and keeps
+`succeeded`. A waited `@w6w/call` step is not interrupted; the called workflow runs under its own
+limits.
+
+**`parallelRuns?: "allow" | "skip"`** — absent means `"allow"`. With `"skip"`, a host MUST NOT start
+a _fresh_ run of the workflow while another run of it is executing (`running`). The fresh run is
+recorded `canceled` with the run-level error `{ code: "skipped_parallel_run" }` and runs no node. A
+run parked on a Wait or form is not executing, so it does not block, and a parked run that resumes
+is not fresh, so it is never skipped. The check and the start MUST be atomic across a host's
+workers, so two runs never start together. A skipped run is not queued for later. A
+waited `@w6w/call` sub-run (`wait: true`) is exempt: its caller is already executing and waits on
+it, so skipping it would fail the calling step instead.
